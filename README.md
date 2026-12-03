@@ -1,5 +1,7 @@
 # ai-pipeline
 
+**Using it day to day: see [USAGE.md](USAGE.md).**
+
 My personal AI engineering team for GitHub Copilot. One agent writes the code; the others plan and review. I approve every step. Works in any repo, and nothing AI-related is ever committed to the projects I work on.
 
 ## Shared knowledge
