@@ -3,6 +3,8 @@
 What changed and why, so the setup gets better as I learn.
 
 ## 2026-12-03
+- Added `update.ps1`: pulls, installs only changed agents and skills, ensures the global ignore, lists stale pipe- agents; `-Check` for quality tools, `-NoPull` to skip the pull.
+- Quality report runs only where it earns its time: planner for scans and Full plans only, implementer once before review, review lead reuses the implementer's report when it matches the commit. A current report is always reused, never re-run.
 - From the first real scan:
   - Quality report folder is now per repo and branch, and records the commit it was made from; stale reports must be re-run, not quoted.
   - Planner and review lead are explicitly allowed to run the quality report (it only builds bin/obj, git-ignored); fixes a contradiction that stopped the planner from measuring.

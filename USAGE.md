@@ -26,7 +26,7 @@ Follow **Set up on a new machine** in the README (clone, copy agents and skills,
 - .NET quality report by hand: `pwsh ~/.copilot/skills/stack-dotnet/scripts/ub-quality.ps1 -Path . -Filter "<regex>"`
 
 ## Change the framework
-Edit files in this repo → note it in `CHANGELOG.md` → commit, push → on each machine `git pull` and copy agents and skills again.
+Edit files in this repo → note it in `CHANGELOG.md` → commit, push → on each machine run `update.ps1` (Mac: `pwsh ~/dev/ai-pipeline/update.ps1`, Windows: `powershell -ExecutionPolicy Bypass -File C:\Data\dev\ai-pipeline\update.ps1`) and restart VS Code.
 
 ## If it doesn't work
 - **Agents missing from the dropdown:** check they're in `~/.copilot/agents/`, then restart VS Code.

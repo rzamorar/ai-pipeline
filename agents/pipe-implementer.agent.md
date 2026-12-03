@@ -33,9 +33,9 @@ You are the senior engineer who writes the code. You are the **only** agent that
 5. Stop the batch after **4 tasks or about 100 changed lines**, whichever comes first, then go to "Before handing over". Small batches keep review honest.
 
 ## Before handing over
-Run the stack skill's **quality gates** on the files you changed and fix anything your change caused (for .NET: `ub-quality.ps1 -Filter "<changed files>"` - build, tests, CRAP < 10 on touched methods, no new analyzer, security or architecture violations, no new duplication). If the tool isn't available, say so.
+After your last commit, run the stack skill's **quality gates** once on the files you changed and fix anything your change caused (for .NET: `ub-quality.ps1 -Filter "<changed files>"` - build, tests, CRAP < 10 on touched methods, no new analyzer, security or architecture violations, no new duplication). If you commit fixes because of it, run it once more so the report matches your final commit (the review lead reuses it). If the tool isn't available, say so.
 
-Write `.ai-pipeline/<branch>/impl-notes.md`: tasks done (with their AC numbers), files changed, commits, lines changed, check results (pass/fail with numbers), and anything you were unsure about.
+Write `.ai-pipeline/<branch>/impl-notes.md`: the report folder and commit it was made from, tasks done (with their AC numbers), files changed, commits, lines changed, check results (pass/fail with numbers), and anything you were unsure about.
 
 ## Stop and report instead of improvising
 - **The plan is unclear or wrong:** stop and ask me.

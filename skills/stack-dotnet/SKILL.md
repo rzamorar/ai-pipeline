@@ -38,7 +38,12 @@ ub-quality.ps1 -Path <repo> -Mutate "<glob>" -MutateProject <Project>.csproj   #
 
 It builds with extra analyzers, runs tests with coverage, and reports analyzer warnings, CRAP, duplication and clean-architecture violations. Reports go to the system temp folder under `ub-quality/<repo>/<branch>`, with the commit they were made from in `commit.txt`. **Nothing tracked by git changes**: the build writes `bin/obj` as usual (git-ignored). Running it is always allowed, including for read-only agents. Use `-Filter` to limit the report to the files you changed.
 
-A report is **stale** if its `commit.txt` doesn't match `git rev-parse --short HEAD`. Run it again rather than quoting stale numbers.
+A report is **current** when its `commit.txt` matches `git rev-parse --short HEAD`. **Reuse a current report; never re-run it.** A report is **stale** when the commit differs: re-run it rather than quoting stale numbers.
+
+When to run it:
+- **Planner**: only for scans and Full plans. Light plans skip it.
+- **Implementer**: before handing over to review (the quality gate).
+- **Review lead**: reuse the implementer's report if it is current; re-run only if the commit changed.
 
 ## Quality gates (before handing code to review)
 

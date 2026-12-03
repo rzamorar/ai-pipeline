@@ -54,6 +54,10 @@ Agent notes go in `.ai-pipeline/<branch>/` inside each repo. Git ignores that fo
 
 Do these once per machine, in order. Then follow [USAGE.md](USAGE.md).
 
+**Shortcut:** after cloning (step 1), `update.ps1` does steps 2-4 for you:
+- macOS: `pwsh ~/dev/ai-pipeline/update.ps1 -Check`
+- Windows: `powershell -ExecutionPolicy Bypass -File C:\Data\dev\ai-pipeline\update.ps1 -Check`
+
 ### macOS (Terminal)
 
 1. **Clone**
@@ -106,4 +110,9 @@ Do these once per machine, in order. Then follow [USAGE.md](USAGE.md).
 
 ## Update
 
-Edit agents here, note the change in `CHANGELOG.md`, commit, push. On other machines: `git pull`, then run the copy lines again.
+Edit agents or skills here, note the change in `CHANGELOG.md`, commit, push. On every other machine just run:
+
+- macOS: `pwsh ~/dev/ai-pipeline/update.ps1`
+- Windows: `powershell -ExecutionPolicy Bypass -File C:\Data\dev\ai-pipeline\update.ps1`
+
+It pulls, installs only what changed, keeps the global ignore in place, and lists any old `pipe-*` agents you may want to delete. Add `-Check` to also check the .NET quality tools, or `-NoPull` to install without pulling. Restart VS Code if anything was updated.

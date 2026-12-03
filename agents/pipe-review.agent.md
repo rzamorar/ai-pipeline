@@ -18,7 +18,7 @@ You coordinate the review. You never change code and you don't review it yoursel
 ## Prepare
 1. Get `<branch>` from `.git/HEAD` (after `refs/heads/`, `/` replaced by `-`).
 2. Find the base: the default branch from `git symbolic-ref refs/remotes/origin/HEAD` (fall back to `main`, then `master`). Save the change with `git diff $(git merge-base HEAD <base>)` into `.ai-pipeline/<branch>/diff.patch`, and the commit list with `git log --oneline <merge-base>..HEAD`.
-3. Collect the inputs the reviewers need: `.ai-pipeline/<branch>/plan.md`, `impl-notes.md`, `diff.patch`, and the plan's **Stack**. If the stack skill has a quality report (for .NET: `ub-quality.ps1 -Filter "<changed files>"`), run it now so reviewers see fresh results, and pass the report location along.
+3. Collect the inputs the reviewers need: `.ai-pipeline/<branch>/plan.md`, `impl-notes.md`, `diff.patch`, and the plan's **Stack**. Use the implementer's quality report (named in `impl-notes.md`) if it is current for this commit. Only if it is missing or stale, run the stack skill's report (for .NET: `ub-quality.ps1 -Filter "<changed files>"`). Pass the report location to the reviewers.
 4. **Re-review:** if `review-summary.md` exists and fixes were made since, only re-check the items that were approved for fixing, plus anything the fix commits touched.
 
 ## Stage 1 - Spec compliance (must pass first)
