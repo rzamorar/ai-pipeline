@@ -52,30 +52,57 @@ Agent notes go in `.ai-pipeline/<branch>/` inside each repo. Git ignores that fo
 
 ## Set up on a new machine
 
-**macOS**
-```bash
-git clone https://github.com/rzamorar/ai-pipeline.git ~/dev/ai-pipeline
-mkdir -p ~/.copilot/agents ~/.copilot/skills
-cp ~/dev/ai-pipeline/agents/*.agent.md ~/.copilot/agents/
-cp -R ~/dev/ai-pipeline/skills/* ~/.copilot/skills/
-[ -z "$(git config --global core.excludesFile)" ] && git config --global core.excludesFile ~/.gitignore_global
-echo ".ai-pipeline/" >> "$(git config --global core.excludesFile | sed "s|^~|$HOME|")"
-```
+Do these once per machine, in order. Then follow [USAGE.md](USAGE.md).
 
-**Windows (PowerShell)**
-```powershell
-git clone https://github.com/rzamorar/ai-pipeline.git C:\Data\dev\ai-pipeline
-New-Item -ItemType Directory -Force $HOME\.copilot\agents | Out-Null
-New-Item -ItemType Directory -Force $HOME\.copilot\skills | Out-Null
-Copy-Item C:\Data\dev\ai-pipeline\agents\*.agent.md $HOME\.copilot\agents\
-Copy-Item C:\Data\dev\ai-pipeline\skills\* $HOME\.copilot\skills\ -Recurse -Force
-if (-not (git config --global core.excludesFile)) { git config --global core.excludesFile "$HOME\.gitignore_global" }
-Add-Content (git config --global core.excludesFile) ".ai-pipeline/"
-```
+### macOS (Terminal)
 
-Then restart VS Code. The `pipe-*` agents appear in the Copilot Chat agents dropdown.
+1. **Clone**
+   ```bash
+   git clone git@github.com:rzamorar/ai-pipeline.git ~/dev/ai-pipeline
+   ```
+2. **Install agents and skills**
+   ```bash
+   mkdir -p ~/.copilot/agents ~/.copilot/skills
+   cp ~/dev/ai-pipeline/agents/*.agent.md ~/.copilot/agents/
+   cp -R ~/dev/ai-pipeline/skills/* ~/.copilot/skills/
+   ```
+3. **Ignore `.ai-pipeline/` in every repo**
+   ```bash
+   [ -z "$(git config --global core.excludesFile)" ] && git config --global core.excludesFile ~/.gitignore_global
+   f="$(git config --global core.excludesFile | sed "s|^~|$HOME|")"; grep -qxF ".ai-pipeline/" "$f" 2>/dev/null || echo ".ai-pipeline/" >> "$f"
+   ```
+4. **Check the .NET quality tools** (install what it lists; needs `brew install powershell` first if `pwsh` is missing)
+   ```bash
+   pwsh ~/.copilot/skills/stack-dotnet/scripts/ub-quality.ps1 -Check
+   ```
 
-If a project already has its own `ub-mode` skill (for example in `.github/skills/`), remove or rename that copy so only this one is used.
+### Windows (PowerShell)
+
+1. **Clone**
+   ```powershell
+   git clone https://github.com/rzamorar/ai-pipeline.git C:\Data\dev\ai-pipeline
+   ```
+2. **Install agents and skills**
+   ```powershell
+   New-Item -ItemType Directory -Force $HOME\.copilot\agents, $HOME\.copilot\skills | Out-Null
+   Copy-Item C:\Data\dev\ai-pipeline\agents\*.agent.md $HOME\.copilot\agents\
+   Copy-Item C:\Data\dev\ai-pipeline\skills\* $HOME\.copilot\skills\ -Recurse -Force
+   ```
+3. **Ignore `.ai-pipeline/` in every repo**
+   ```powershell
+   if (-not (git config --global core.excludesFile)) { git config --global core.excludesFile "$HOME\.gitignore_global" }
+   $f = (git config --global core.excludesFile) -replace '^~', $HOME
+   if (-not ((Test-Path $f) -and (Select-String -Path $f -Pattern '^\.ai-pipeline/$' -Quiet))) { Add-Content $f ".ai-pipeline/" }
+   ```
+4. **Check the .NET quality tools** (install what it lists)
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File $HOME\.copilot\skills\stack-dotnet\scripts\ub-quality.ps1 -Check
+   ```
+
+### Both
+5. **Remove clashes:** if a project has its own `ub-mode` skill (for example in `.github/skills/`), remove or rename that copy so only this one is used.
+6. **Restart VS Code** (quit fully). The agents dropdown shows `pipe-planner`, `pipe-implementer` and `pipe-review`; the six reviewers stay hidden on purpose.
+7. **Verify the ignore** inside any repo: `git check-ignore -v .ai-pipeline/test.md` should print your global ignore file.
 
 ## Update
 

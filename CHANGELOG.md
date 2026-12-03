@@ -3,6 +3,7 @@
 What changed and why, so the setup gets better as I learn.
 
 ## 2026-12-03
+- README setup is now numbered steps per OS, adds the quality-tool check and an ignore check, and never adds the ignore line twice.
 - Added `USAGE.md`: one-page guide to using the framework.
 - Added stack skills. `skills/stack-dotnet` holds the .NET commands, quality gates and the dotnet-quality toolkit (moved from ub-mode's .NET Tooling section). Toolkit changes: runs on macOS (temp folder, python3, path separators), wires the analyzers into the build itself so nothing is needed above the repos, new `-Check` mode for prerequisites, skips CRAP/duplication with a message when Python or jscpd is missing.
 - ub-mode is now stack-neutral; the planner detects the stack (default dotnet) and records it in the plan; implementer and review lead use that stack's gates.
