@@ -2,25 +2,35 @@
 
 My personal AI engineering team for GitHub Copilot. One agent writes the code; the others plan and review. I approve every step. Works in any repo, and nothing AI-related is ever committed to the projects I work on.
 
+## Shared knowledge
+
+Every agent follows `skills/ub-mode` (First Make it Work, then Make it Right, then Follow Practice). Improve the standard there once and the whole team changes.
+
 ## The team
 
-| Agent | Writes? | Job | Status |
-| --- | --- | --- | --- |
-| `pipe-planner` | Notes only | Spec + design: goal, acceptance criteria, edge cases, approach | coming |
-| `pipe-implementer` | **Code + tests** (the only writer) | Smallest change that meets the approved plan | coming |
-| `pipe-review` | Notes only | Review lead: runs the 4 reviewers in parallel and merges one scorecard | coming |
-| `pipe-review-architecture` | No | Layers, dependency direction, fit with existing design | coming |
-| `pipe-review-practices` | No | Team conventions, patterns, error handling | coming |
-| `pipe-review-readability` | No | Names, function size, duplication, clarity | coming |
-| `pipe-review-tests` | No | Every criterion and edge case tested, tests are meaningful | coming |
+| Agent | Writes? | Job |
+| --- | --- | --- |
+| `pipe-planner` | Notes only | Sizes the work, asks questions, proposes 2-3 approaches, decides fit vs redesign, writes the plan with ACs and tasks that state their failing and passing proofs |
+| `pipe-implementer` | **Code + tests** (the only writer) | TDD per task, small local commit per verified task, stops after 4 tasks or ~100 lines, runs the quality checks |
+| `pipe-review` | Notes only | Review lead: stage 1 spec compliance, stage 2 five quality reviewers in parallel, one scorecard |
+| `pipe-review-spec` | No (hidden) | Stage 1: does it do exactly what the plan says - no less, no more |
+| `pipe-review-architecture` | No (hidden) | Layers, dependency direction, domain model, boundaries, shared state |
+| `pipe-review-practices` | No (hidden) | Root-cause fixes, simplicity, error handling, conventions, analyzer warnings |
+| `pipe-review-readability` | No (hidden) | Names, CRAP < 10, nesting, duplication, comments, dead code |
+| `pipe-review-tests` | No (hidden) | Behavior not implementation, the "returns nothing" test, edge cases, coverage |
+| `pipe-review-security` | No (hidden) | Input validation, injection, secrets, authorization, N+1, unbounded work, sync-over-async |
+
+Hidden reviewers don't show in the agents dropdown; only the review lead calls them. Give them a different model than the implementer (the `model:` line in each file) so reviews catch different blind spots.
 
 ## How a task flows
 
-1. **Planner** writes the plan. -> **I approve.**
-2. **Implementer** writes code and tests until all automatic checks pass.
-3. **Review lead** runs the 4 reviewers (fresh context, read-only) and returns one PASS/FAIL scorecard. -> **I pick what gets fixed.**
-4. Implementer fixes only what I approved; a fresh review re-checks those items.
-5. **I commit.**
+1. **Planner** sizes the work (Light or Full) and writes the plan. -> **I approve.** (Always, even for Light.)
+2. **Implementer** works task by task with TDD, commits locally, stops after 4 tasks or ~100 lines.
+3. **Review lead** runs stage 1 (spec compliance). Only if it passes, stage 2 runs five quality reviewers in parallel. One scorecard, findings labeled Critical / Important / Nit / FYI with confidence. -> **I pick which IDs get fixed.**
+4. Implementer fixes only those; the review lead re-checks only those.
+5. Repeat until done. **I push.**
+
+Anyone can raise a redesign; only the planner plans it, only I approve it, only the implementer writes it.
 
 Agent notes go in `.ai-pipeline/<branch>/` inside each repo. Git ignores that folder globally, so it is never committed.
 
@@ -35,7 +45,9 @@ Agent notes go in `.ai-pipeline/<branch>/` inside each repo. Git ignores that fo
 **macOS**
 ```bash
 git clone https://github.com/rzamorar/ai-pipeline.git ~/dev/ai-pipeline
-mkdir -p ~/.copilot/agents && cp ~/dev/ai-pipeline/agents/*.agent.md ~/.copilot/agents/
+mkdir -p ~/.copilot/agents ~/.copilot/skills
+cp ~/dev/ai-pipeline/agents/*.agent.md ~/.copilot/agents/
+cp -R ~/dev/ai-pipeline/skills/* ~/.copilot/skills/
 [ -z "$(git config --global core.excludesFile)" ] && git config --global core.excludesFile ~/.gitignore_global
 echo ".ai-pipeline/" >> "$(git config --global core.excludesFile | sed "s|^~|$HOME|")"
 ```
@@ -44,13 +56,17 @@ echo ".ai-pipeline/" >> "$(git config --global core.excludesFile | sed "s|^~|$HO
 ```powershell
 git clone https://github.com/rzamorar/ai-pipeline.git C:\Data\dev\ai-pipeline
 New-Item -ItemType Directory -Force $HOME\.copilot\agents | Out-Null
+New-Item -ItemType Directory -Force $HOME\.copilot\skills | Out-Null
 Copy-Item C:\Data\dev\ai-pipeline\agents\*.agent.md $HOME\.copilot\agents\
+Copy-Item C:\Data\dev\ai-pipeline\skills\* $HOME\.copilot\skills\ -Recurse -Force
 if (-not (git config --global core.excludesFile)) { git config --global core.excludesFile "$HOME\.gitignore_global" }
 Add-Content (git config --global core.excludesFile) ".ai-pipeline/"
 ```
 
 Then restart VS Code. The `pipe-*` agents appear in the Copilot Chat agents dropdown.
 
+If a project already has its own `ub-mode` skill (for example in `.github/skills/`), remove or rename that copy so only this one is used.
+
 ## Update
 
-Edit agents here, note the change in `CHANGELOG.md`, commit, push. On other machines: `git pull`, then run the copy line again.
+Edit agents here, note the change in `CHANGELOG.md`, commit, push. On other machines: `git pull`, then run the copy lines again.

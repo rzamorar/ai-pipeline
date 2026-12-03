@@ -3,4 +3,18 @@
 What changed and why, so the setup gets better as I learn.
 
 ## 2026-12-03
+- Blended in Superpowers, Anthropic feature-dev and Addy Osmani's agent-skills:
+  - Review in two stages: spec compliance first, quality only if it passes (Superpowers).
+  - Added a security and performance reviewer: five quality lenses (Addy's five axes).
+  - Planner proposes 2-3 approaches with trade-offs for non-trivial work (feature-dev, Superpowers).
+  - Every task states files, failing proof, passing proof and stop point (Superpowers).
+  - Findings carry severity (Critical / Important / Nit / FYI) and confidence; low confidence dropped; ordered by leverage (Addy, feature-dev).
+  - Process scales Light / Full, approval never skipped (Superpowers, feature-dev).
+  - Implementer batches stop at 4 tasks or ~100 lines (Addy).
+  - Planner bug path: reproduce, root cause, then plan (ub-mode, Superpowers, Addy).
+  - Reviewers can run on a different model than the implementer (Addy).
+- Added the review team: `pipe-review` (lead) and six hidden reviewers.
+- Added `skills/ub-mode` as shared knowledge for every agent. Changes from the original: redesigns are proposed and approved, not done on the spot; Attack the Premise ends by reporting to the human; the log goes in `.ai-pipeline/<branch>/log.md`; commits stay local and the human pushes; Worktree Cleanup removed (manual task); toolkit path no longer hardcoded.
+- Added `agents/pipe-implementer.agent.md`: the only writer. TDD per task, small local commit per verified task (why / proof in the message), max 4 tasks per run, runs the quality checks before review, fix mode for approved review items, stops and writes premise.md instead of redesigning or trying a third fix.
+- Added `agents/pipe-planner.agent.md`: follows ub-mode, runs the quality report before planning, decides "fits existing design" vs "redesign" with evidence, adds a Data shape section, and handles re-planning when the implementer or a reviewer raises a redesign.
 - Started the repo: README with the team design, empty `agents/` folder.
