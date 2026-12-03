@@ -1,5 +1,43 @@
 # How to use ai-pipeline
 
+## Quick steps
+
+Start on a new branch: `git switch -c feature/<name>`. Then use **3 agents, in order**:
+
+**1. pipe-planner**
+- You: describe the task
+- It: asks questions and writes a plan
+- You: `approved`
+
+**2. pipe-implementer**
+- You: `implement the plan`
+- It: writes the code and tests, then commits
+
+**3. pipe-review**
+- You: `review` (or `full review` to always run every reviewer)
+- It: shows one list of problems found
+- You: `fix R1, R3`, or `none`
+
+**If you chose fixes:** go back to **2** and type `fix the review items`, then **3** again.
+
+**When review says nothing to fix:** `git push`. Done.
+
+**The reviewers are inside pipe-review.** You never pick them. When you type `review`, it calls them for you:
+
+```
+pipe-review
+  ├─ spec          (always first: does it do what the plan says?)
+  ├─ architecture
+  ├─ practices
+  ├─ readability
+  ├─ tests
+  └─ security & performance
+```
+
+On small changes only some run; `full review` runs them all. Each problem in the list says which reviewer found it.
+
+Use a new chat at each step to save tokens. Everything the next agent needs is saved in `.ai-pipeline/<branch>/`.
+
 ## Once per machine
 Follow **Set up on a new machine** in the README (clone, copy agents and skills, global ignore for `.ai-pipeline/`). Restart VS Code.
 
@@ -14,6 +52,11 @@ Follow **Set up on a new machine** in the README (clone, copy agents and skills,
    You get one scorecard. Reply with the IDs to fix, e.g. `fix R1, R3`.
 5. **Fix.** Click **Fix the approved items**. Then review again. Repeat steps 3-5 until the plan is done.
 6. **Ship.** `git status` should show only your code. Push when you're happy. You always push.
+
+## Save tokens
+- **New chat for each stage.** Plan, notes and reviews live in `.ai-pipeline/`, so the next agent doesn't need the chat history.
+- **Light changes get a lighter review** (spec + tests + readability). Ask for "full review" when you want all five lenses.
+- **Turn off MCP servers you aren't using** (MCP: List Servers). Each one adds its tool descriptions to every request.
 
 ## When something comes up
 - **Small change?** The planner writes a short "Light" plan. You still approve it.

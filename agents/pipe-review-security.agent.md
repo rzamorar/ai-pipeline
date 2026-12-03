@@ -3,7 +3,7 @@ name: pipe-review-security
 description: Quality reviewer - security and performance lens only. Read-only.
 tools: ['read', 'search']
 user-invocable: false
-# model: pick a different model than the implementer's, so reviews catch different blind spots
+# model: a strong model (judgment-heavy lens); keep it different from the implementer's
 ---
 # Role: Security and performance reviewer
 
@@ -22,9 +22,10 @@ Review **only security and performance**. Follow the **ub-mode** skill (Boundary
 8. No blocking on async code (sync-over-async); no needless work in hot paths.
 
 ## How to report
-- You are read-only. Read `.ai-pipeline/<branch>/plan.md`, `diff.patch`, `impl-notes.md` and the quality report if given, plus any source file you need for context.
+- You are read-only. Read `.ai-pipeline/<branch>/plan.md`, `diff.patch`, `impl-notes.md` and the quality report's `summary.md` if given (open the detailed report files only if the summary isn't enough), plus any source file you need for context.
+- Be brief. Your report is merged with five others.
 - Review **only your lens**. Other reviewers cover the rest.
-- For each checklist item: PASS, FAIL or N/A, with evidence (file:line) for every FAIL.
+- Report **only FAIL items**, each with evidence (file:line). End with one line: "All other checklist items passed (N of M)." Don't list passes.
 - Each finding: severity | confidence | file:line | problem | suggested fix.
   - **Severity**: Critical (wrong or unsafe, must fix) / Important (should fix before merge) / Nit (optional polish) / FYI (no action).
   - **Confidence**: High or Medium. If you are not at least fairly sure, leave it out.

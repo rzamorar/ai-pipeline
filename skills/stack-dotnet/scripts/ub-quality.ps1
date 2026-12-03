@@ -76,6 +76,7 @@ $commit = Get-GitValue @('rev-parse', '--short', 'HEAD')
 Set-Content (Join-Path $out 'commit.txt') $commit
 Write-Output "Report folder: $out (commit $commit)"
 $summary = [ordered]@{}
+$digest = New-Object System.Collections.Generic.List[string]   # compact summary.md for agents
 
 function Section($title) { Write-Output ""; Write-Output "=== $title ===" }
 
@@ -95,6 +96,10 @@ $warnings | Group-Object Id | Sort-Object Count -Descending | Select-Object -Fir
     @{ n = 'Example'; e = { $_.Group[0].Message.Substring(0, [Math]::Min(90, $_.Group[0].Message.Length)) } } | Format-Table -AutoSize
 $security = @($warnings | Where-Object { $_.Id -match '^(MA0009|CA2100|CA3\d{3}|CA5\d{3}|S2068|S4790|S5332|S2077)$' })
 $summary['Analyzer warnings'] = @($warnings).Count
+$digest.Add('## Analyzer warnings (top rules)')
+$warnings | Group-Object Id | Sort-Object Count -Descending | Select-Object -First 10 |
+    ForEach-Object { $digest.Add(('- {0} x{1}: {2}' -f $_.Name, $_.Count, $_.Group[0].Message)) }
+if (@($warnings).Count -eq 0) { $digest.Add('- none') }
 $summary['Security warnings'] = $security.Count
 if (-not ($build | Select-String 'Build succeeded')) {
     Write-Host "Build failed; see $(Join-Path $out 'build.log')" -ForegroundColor Red
@@ -108,8 +113,12 @@ if (-not $SkipTests) {
         Select-String 'Passed!|Failed!' | ForEach-Object { $_.Line.Trim() }
     $python = Find-Python
     if ($python) {
-        & $python (Join-Path $tools 'crap.py') $cov --filter $Filter --threshold 10 --top 15
-        $summary['CRAP >= 10'] = if ($LASTEXITCODE -eq 0) { 'none' } else { 'see list' }
+        $crap = & $python (Join-Path $tools 'crap.py') $cov --filter $Filter --threshold 10 --top 15
+        $crapExit = $LASTEXITCODE
+        $crap
+        $summary['CRAP >= 10'] = if ($crapExit -eq 0) { 'none' } else { 'see list' }
+        $digest.Add('## CRAP (top methods; gate < 10)')
+        $crap | Where-Object { "$_".Trim() } | ForEach-Object { $digest.Add("    $_") }
     }
     else {
         Write-Output 'Python 3 not found; skipped CRAP. Run with -Check for details.'
@@ -120,8 +129,11 @@ if (-not $SkipTests) {
 Section "Duplication (jscpd)"
 if (Get-Command jscpd -ErrorAction SilentlyContinue) {
     $jscpdIgnore = '**/bin/**,**/obj/**,**/*Test*/**,**/tests/**,**/Migrations/**'
-    & jscpd $Path --format csharp --min-tokens 50 --ignore $jscpdIgnore --reporters console --silent 2>&1 |
+    $dup = & jscpd $Path --format csharp --min-tokens 50 --ignore $jscpdIgnore --reporters console --silent 2>&1 |
         Select-Object -Last 2
+    $dup
+    $digest.Add('## Duplication')
+    $dup | ForEach-Object { $digest.Add("    $_") }
     & jscpd $Path --format csharp --min-tokens 50 --ignore $jscpdIgnore --reporters json --output (Join-Path $out 'dup') --silent 2>&1 | Out-Null
 }
 else {
@@ -131,9 +143,12 @@ else {
 
 Section "Clean architecture (Domain/Application dependencies)"
 Push-Location $tools
-try { & dotnet run archcheck.cs -- $Path 2>&1 | Where-Object { "$_" -notmatch 'warning IL' } }
+try { $arch = & dotnet run archcheck.cs -- $Path 2>&1 | Where-Object { "$_" -notmatch 'warning IL' }; $archExit = $LASTEXITCODE }
 finally { Pop-Location }
-$summary['Architecture'] = if ($LASTEXITCODE -eq 0) { 'pass' } else { 'violations' }
+$arch
+$summary['Architecture'] = if ($archExit -eq 0) { 'pass' } else { 'violations' }
+$digest.Add('## Architecture')
+$arch | Select-Object -First 20 | ForEach-Object { $digest.Add("    $_") }
 
 if ($Mutate) {
     Section "Mutation testing (Stryker.NET)"
@@ -149,4 +164,8 @@ if ($Mutate) {
 
 Section "Summary"
 $summary.GetEnumerator() | ForEach-Object { "{0,-20} {1}" -f $_.Key, $_.Value }
-Write-Output "Reports: $out"
+$head = @("# Quality summary", "Commit: $commit  Filter: $Filter", '')
+$head += $summary.GetEnumerator() | ForEach-Object { '- {0}: {1}' -f $_.Key, $_.Value }
+$head += ''
+Set-Content (Join-Path $out 'summary.md') (@($head) + $digest)
+Write-Output "Reports: $out  (agents: read summary.md first)"

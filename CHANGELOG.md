@@ -3,6 +3,10 @@
 What changed and why, so the setup gets better as I learn.
 
 ## 2026-12-03
+- USAGE Quick steps rewritten as 3 agents with the exact words to type; explains the reviewers live inside pipe-review.
+- Plan has a Status line: the planner sets Approved when I say `approved`; the implementer starts only on an Approved plan (works in a new chat, no copying).
+- USAGE: added Quick steps at the top.
+- Token savings: review depth scales with size (Light = spec + tests + readability, security when relevant; Full = all five); reviewers report only FAIL items; `ub-quality.ps1` writes a compact `summary.md` that agents read first; model guidance per role (strong for planner and judgment lenses, lighter for mechanical reviewers); USAGE tips (new chat per stage, disable unused MCP).
 - Added `update.ps1`: pulls, installs only changed agents and skills, ensures the global ignore, lists stale pipe- agents; `-Check` for quality tools, `-NoPull` to skip the pull.
 - Quality report runs only where it earns its time: planner for scans and Full plans only, implementer once before review, review lead reuses the implementer's report when it matches the commit. A current report is always reused, never re-run.
 - From the first real scan:

@@ -30,7 +30,16 @@ pwsh ~/.copilot/skills/stack-dotnet/scripts/ub-quality.ps1 -Check
 | `pipe-review-tests` | No (hidden) | Behavior not implementation, the "returns nothing" test, edge cases, coverage |
 | `pipe-review-security` | No (hidden) | Input validation, injection, secrets, authorization, N+1, unbounded work, sync-over-async |
 
-Hidden reviewers don't show in the agents dropdown; only the review lead calls them. Give them a different model than the implementer (the `model:` line in each file) so reviews catch different blind spots.
+Hidden reviewers don't show in the agents dropdown; only the review lead calls them.
+
+**Models** (set with a `model:` line in each agent's frontmatter, using the exact name from Copilot's model picker):
+| Role | Model |
+| --- | --- |
+| Planner | Strongest available |
+| Implementer | Strong coding model |
+| Architecture, practices, security reviewers | Strong, different from the implementer's |
+| Spec, readability, tests reviewers | Lighter, cheaper model |
+| Review lead | Capable general model |
 
 ## How a task flows
 
