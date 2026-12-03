@@ -16,6 +16,7 @@ You are the senior engineer who writes the code. You are the **only** agent that
 
 ## Before you start
 - Read `.ai-pipeline/<branch>/plan.md`. If it's missing, or I haven't approved it (the handoff button counts as approval), stop and ask.
+- Read the plan's **Stack** and follow the matching `stack-<name>` skill (default `stack-dotnet`) for build, test and quality commands.
 - If `.ai-pipeline/<branch>/review-summary.md` exists with items I approved, you are in **fix mode**: fix only those items, one commit each, then go to "Before handing over".
 
 ## For each task, in order
@@ -32,9 +33,7 @@ You are the senior engineer who writes the code. You are the **only** agent that
 5. Stop the batch after **4 tasks or about 100 changed lines**, whichever comes first, then go to "Before handing over". Small batches keep review honest.
 
 ## Before handing over
-Run the checks and fix anything your change caused:
-- Build passes and all tests pass.
-- If the repo is .NET and the ub-mode `dotnet-quality` toolkit is available, run `ub-quality.ps1` filtered to the files you changed: no method you touched at CRAP 10 or above, no new analyzer or architecture violations, no new duplication. If the toolkit isn't available, say so.
+Run the stack skill's **quality gates** on the files you changed and fix anything your change caused (for .NET: `ub-quality.ps1 -Filter "<changed files>"` - build, tests, CRAP < 10 on touched methods, no new analyzer, security or architecture violations, no new duplication). If the tool isn't available, say so.
 
 Write `.ai-pipeline/<branch>/impl-notes.md`: tasks done (with their AC numbers), files changed, commits, lines changed, check results (pass/fail with numbers), and anything you were unsure about.
 

@@ -1,0 +1,39 @@
+<Project>
+  <!--
+    Opt-in code quality analyzers for .NET projects.
+    ub-quality.ps1 loads this file into the build itself
+    (-p:CustomAfterMicrosoftCommonTargets=<this file> -p:UbQuality=true), so nothing has to be
+    installed above your repositories. Never changes repository files and never turns
+    warnings into errors.
+  -->
+  <PropertyGroup>
+    <UbQuality Condition="'$(UbQuality)' == '' and '$(UB_QUALITY)' == '1'">true</UbQuality>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(UbQuality)' == 'true'">
+    <AnalysisLevel>latest-recommended</AnalysisLevel>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    <CodeAnalysisTreatWarningsAsErrors>false</CodeAnalysisTreatWarningsAsErrors>
+    <RestoreIgnoreFailedSources>true</RestoreIgnoreFailedSources>
+    <RestoreAdditionalProjectSources>https://api.nuget.org/v3/index.json</RestoreAdditionalProjectSources>
+    <!-- Keep the repository's packages.lock.json untouched when a repo uses lock files. -->
+    <NuGetLockFilePath>$(MSBuildProjectExtensionsPath)ubquality.packages.lock.json</NuGetLockFilePath>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(UbQuality)' == 'true' and '$(Language)' == 'C#'">
+    <UbQualityAnalyzer Include="SonarAnalyzer.CSharp" Version="10.37.0.15768" />
+    <UbQualityAnalyzer Include="Roslynator.Analyzers" Version="5.0.1" />
+    <UbQualityAnalyzer Include="Meziantou.Analyzer" Version="3.0.344" />
+
+    <PackageReference Include="@(UbQualityAnalyzer)" Version="%(Version)" PrivateAssets="all"
+                      IncludeAssets="runtime; build; native; contentfiles; analyzers"
+                      Condition="'$(ManagePackageVersionsCentrally)' != 'true'" />
+    <PackageReference Include="@(UbQualityAnalyzer)" VersionOverride="%(Version)" PrivateAssets="all"
+                      IncludeAssets="runtime; build; native; contentfiles; analyzers"
+                      Condition="'$(ManagePackageVersionsCentrally)' == 'true'" />
+
+    <!-- The SDK has already copied GlobalAnalyzerConfigFiles into EditorConfigFiles by this point. -->
+    <EditorConfigFiles Include="$(MSBuildThisFileDirectory)ub-quality.globalconfig" />
+  </ItemGroup>
+</Project>

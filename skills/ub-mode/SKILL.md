@@ -113,12 +113,12 @@ Every time you are asked to make a change follow:
 - Use the crapper tool
 - Reduce each function under CRAP 10 by splitting it, by testing it, or both.
 - Consider whether case statements are worth reducing.
-- In C#/.NET, see [.NET Tooling](#net-tooling).
+- How to run it depends on the stack: follow the matching `stack-<name>` skill (for .NET, `stack-dotnet`).
 
 ## Dryer
 
 - Use the dryer tool to eliminate duplication that rank 0.8 or above.
-- In C#/.NET, see [.NET Tooling](#net-tooling).
+- How to run it depends on the stack: follow the matching `stack-<name>` skill (for .NET, `stack-dotnet`).
 
 ## Mutator
 
@@ -126,7 +126,7 @@ Every time you are asked to make a change follow:
 - Cover the uncovered.
 - Kill the survivors.
 - Delete dead code.
-- In C#/.NET, see [.NET Tooling](#net-tooling).
+- How to run it depends on the stack: follow the matching `stack-<name>` skill (for .NET, `stack-dotnet`).
 
 ## Refactoring
 
@@ -152,23 +152,6 @@ Every time you are asked to make a change follow:
 - Each commit says why, what changed, and how you proved it.
 - Never push. The human pushes.
 
-# .NET Tooling
+# Stack Tooling
 
-crapper, dryer and mutator do not support C#. The `dotnet-quality` toolkit in the ai-pipeline repo (`<ai-pipeline>/tools/dotnet-quality`, where `<ai-pipeline>` is where the repo is cloned on this machine) covers them for any .NET repository without changing it.
-
-## Run
-
-```powershell
-<ai-pipeline>/tools/dotnet-quality/ub-quality.ps1 -Path <repo> -Filter "<file or class regex>"
-<ai-pipeline>/tools/dotnet-quality/ub-quality.ps1 -Path <repo> -Mutate "<glob>" -MutateProject <Project>.csproj
-```
-
-It builds with extra analyzers, runs tests with coverage, and reports analyzer warnings, CRAP, duplication and clean-architecture violations. Reports go to the system temp folder under `ub-quality/<repo>`. Nothing is written to the repository.
-
-## Mapping
-
-- **Crapper** → coverlet + `crap.py` (crapper's formula). coverlet counts each `?.`, `??`, `&&`, `||` and pattern as a branch, so C# scores run higher; a fully covered method scores exactly its complexity. Cover anything below 100% first, then split methods that are complex by logic.
-- **Dryer** → jscpd. Finds copied token runs only, not structural similarity; review same-shaped methods by eye. Matching property lists across layers are expected.
-- **Mutator** → Stryker.NET in solution mode. Work logic survivors before `String mutation` survivors in log or message text. Before trusting a test, apply its mutant by hand and watch it fail; restore the file and touch its timestamp, or the incremental build reuses the mutated binary.
-- **Readability and best practices** → Sonar, Roslynator and Meziantou analyzers via `dotnet build -p:UbQuality=true` (or `UB_QUALITY=1` for an IDE session). Sonar S3776 (cognitive complexity) and S1541 (cyclomatic > 10) back the CRAP gate.
-- **Clean architecture** → `archcheck.cs` (NetArchTest). `*.Domain` and `*.Application` must not depend on outer layers or infrastructure technology (HTTP, ASP.NET Core, EF Core, Azure, Polly).
+The tools above are named by what they do. Each stack has a `stack-<name>` skill that says how to build, test and run them for that stack. The stack is recorded at the top of the plan; **dotnet** is the default (`stack-dotnet`).

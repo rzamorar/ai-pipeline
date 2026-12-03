@@ -4,7 +4,15 @@ My personal AI engineering team for GitHub Copilot. One agent writes the code; t
 
 ## Shared knowledge
 
-Every agent follows `skills/ub-mode` (First Make it Work, then Make it Right, then Follow Practice). Improve the standard there once and the whole team changes.
+- `skills/ub-mode`: the principles every agent follows (First Make it Work, then Make it Right, then Follow Practice). Improve the standard there once and the whole team changes.
+- `skills/stack-<name>`: how to build, test and quality-check one stack. The planner detects the stack at the start and records it in the plan; **dotnet is the default**. Add a stack by adding one folder.
+  - `skills/stack-dotnet`: commands, quality gates and the dotnet-quality toolkit (CRAP, duplication, mutation, analyzers, clean architecture) in `scripts/`. Nothing is written to your repos.
+
+### .NET quality prerequisites (per machine)
+.NET SDK 10+, Python 3, `npm install -g jscpd`, optional `dotnet tool install -g dotnet-stryker`, and PowerShell 7 (`pwsh`) on macOS. Check with:
+```bash
+pwsh ~/.copilot/skills/stack-dotnet/scripts/ub-quality.ps1 -Check
+```
 
 ## The team
 

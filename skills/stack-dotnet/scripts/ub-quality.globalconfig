@@ -1,0 +1,44 @@
+is_global = true
+global_level = 100
+
+# Readability and complexity (Sonar)
+# Cognitive complexity above 15
+dotnet_diagnostic.S3776.severity = warning
+# Cyclomatic complexity above 10 (matches the CRAP 10 gate)
+dotnet_diagnostic.S1541.severity = warning
+# Method longer than 80 lines
+dotnet_diagnostic.S138.severity = warning
+# More than 7 parameters
+dotnet_diagnostic.S107.severity = warning
+# Control flow nested more than 3 deep
+dotnet_diagnostic.S134.severity = warning
+# Boolean expression with more than 3 operators
+dotnet_diagnostic.S1067.severity = warning
+# Unused private member
+dotnet_diagnostic.S1144.severity = warning
+# Unused parameter
+dotnet_diagnostic.S1172.severity = warning
+
+# Noise for application code; re-enable per need
+# LoggerMessage delegates
+dotnet_diagnostic.CA1848.severity = none
+# ConfigureAwait
+dotnet_diagnostic.CA2007.severity = none
+# Underscores in names (test method names)
+dotnet_diagnostic.CA1707.severity = none
+# Make public types internal
+dotnet_diagnostic.CA1515.severity = none
+# ConfigureAwait
+dotnet_diagnostic.MA0004.severity = none
+# ConfigureAwait
+dotnet_diagnostic.RCS1090.severity = none
+# File name must match type name
+dotnet_diagnostic.MA0048.severity = suggestion
+# Method too long (S138 covers it)
+dotnet_diagnostic.MA0051.severity = none
+
+# Meziantou ships these as errors; keep quality runs from failing the build
+dotnet_diagnostic.MA0049.severity = warning
+
+# C:\dev\.editorconfig raises Security rules to error; keep quality runs reporting them as warnings
+dotnet_diagnostic.MA0009.severity = warning
