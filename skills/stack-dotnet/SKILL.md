@@ -36,7 +36,9 @@ ub-quality.ps1 -Path <repo> -Filter "<file or class regex>"    # analyzers, test
 ub-quality.ps1 -Path <repo> -Mutate "<glob>" -MutateProject <Project>.csproj   # + mutation testing
 ```
 
-It builds with extra analyzers, runs tests with coverage, and reports analyzer warnings, CRAP, duplication and clean-architecture violations. Reports go to the system temp folder under `ub-quality/<repo>`. **Nothing is written to the repository.** Use `-Filter` to limit the report to the files you changed.
+It builds with extra analyzers, runs tests with coverage, and reports analyzer warnings, CRAP, duplication and clean-architecture violations. Reports go to the system temp folder under `ub-quality/<repo>/<branch>`, with the commit they were made from in `commit.txt`. **Nothing tracked by git changes**: the build writes `bin/obj` as usual (git-ignored). Running it is always allowed, including for read-only agents. Use `-Filter` to limit the report to the files you changed.
+
+A report is **stale** if its `commit.txt` doesn't match `git rev-parse --short HEAD`. Run it again rather than quoting stale numbers.
 
 ## Quality gates (before handing code to review)
 

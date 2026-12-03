@@ -1,6 +1,7 @@
 <#
 .SYNOPSIS
-  Local code quality report for any .NET repository. Changes nothing in the repository.
+  Local code quality report for any .NET repository. Changes nothing tracked by git: the build
+  writes bin/obj as usual, and reports go to <temp>/ub-quality/<repo>/<branch>.
   Works on Windows PowerShell 5.1 and PowerShell 7 (Windows, macOS, Linux).
 
 .EXAMPLE
@@ -57,9 +58,23 @@ if ($Check) {
 $Path = (Resolve-Path $Path).Path
 $solution = Get-ChildItem $Path -File | Where-Object { $_.Extension -in '.sln', '.slnx' } | Select-Object -First 1
 $target = if ($solution) { $solution.FullName } else { $Path }
-$out = Join-Path (Join-Path ([System.IO.Path]::GetTempPath()) 'ub-quality') (Split-Path $Path -Leaf)
+# One report folder per repository and branch, so runs on other branches or repos are never overwritten.
+function Get-GitValue([string[]]$GitArgs) {
+    # Windows PowerShell 5.1 can turn native stderr into a terminating error under 'Stop'.
+    $previous = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    try { return "$(& git -C $Path @GitArgs 2>$null)".Trim() } catch { return '' }
+    finally { $ErrorActionPreference = $previous }
+}
+$branch = Get-GitValue @('rev-parse', '--abbrev-ref', 'HEAD')
+if (-not $branch) { $branch = 'no-git' }
+$branch = $branch -replace '[\\/:*?"<>|]', '-'
+$out = Join-Path (Join-Path (Join-Path ([System.IO.Path]::GetTempPath()) 'ub-quality') (Split-Path $Path -Leaf)) $branch
 Remove-Item $out -Recurse -Force -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Force $out | Out-Null
+$commit = Get-GitValue @('rev-parse', '--short', 'HEAD')
+Set-Content (Join-Path $out 'commit.txt') $commit
+Write-Output "Report folder: $out (commit $commit)"
 $summary = [ordered]@{}
 
 function Section($title) { Write-Output ""; Write-Output "=== $title ===" }

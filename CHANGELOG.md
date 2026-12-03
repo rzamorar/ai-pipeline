@@ -3,6 +3,10 @@
 What changed and why, so the setup gets better as I learn.
 
 ## 2026-12-03
+- From the first real scan:
+  - Quality report folder is now per repo and branch, and records the commit it was made from; stale reports must be re-run, not quoted.
+  - Planner and review lead are explicitly allowed to run the quality report (it only builds bin/obj, git-ignored); fixes a contradiction that stopped the planner from measuring.
+  - Planner evidence must be file:line; Light plans that only mitigate say "Mitigates, does not fix"; added a Scans section that writes scan.md.
 - README setup is now numbered steps per OS, adds the quality-tool check and an ignore check, and never adds the ignore line twice.
 - Added `USAGE.md`: one-page guide to using the framework.
 - Added stack skills. `skills/stack-dotnet` holds the .NET commands, quality gates and the dotnet-quality toolkit (moved from ub-mode's .NET Tooling section). Toolkit changes: runs on macOS (temp folder, python3, path separators), wires the analyzers into the build itself so nothing is needed above the repos, new `-Check` mode for prerequisites, skips CRAP/duplication with a message when Python or jscpd is missing.

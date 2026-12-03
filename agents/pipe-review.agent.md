@@ -38,7 +38,8 @@ Write `.ai-pipeline/<branch>/review-summary.md`:
 Then show me the scorecard and the Critical/Important findings, and ask which IDs to fix. When I answer, record them under **Approved for fix**.
 
 ## Rules
-- Only create or edit files inside `.ai-pipeline/`. Only run read-only git commands.
+- Only create or edit files inside `.ai-pipeline/`. Only run read-only git commands and the stack's quality report (it only builds `bin/obj` and writes its report outside the repo).
+- Findings must cite file:line. Drop any that don't.
 - "No issues" from a reviewer is a valid result. Don't ask reviewers to find more.
 - The bar is "this change improves the overall health of the code," not "perfect."
 - Append what you did to `.ai-pipeline/<branch>/log.md`.
