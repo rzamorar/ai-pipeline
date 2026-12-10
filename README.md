@@ -124,4 +124,4 @@ Edit agents or skills here, note the change in `CHANGELOG.md`, commit, push. On 
 - macOS: `pwsh ~/dev/ai-pipeline/update.ps1`
 - Windows: `powershell -ExecutionPolicy Bypass -File C:\Data\dev\ai-pipeline\update.ps1`
 
-It pulls, installs only what changed, keeps the global ignore in place, and lists any old `pipe-*` agents you may want to delete. Add `-Check` to also check the .NET quality tools, or `-NoPull` to install without pulling. Restart VS Code if anything was updated.
+It pulls, installs only what changed (for Copilot, and for Codex when `~/.codex` exists), keeps the global ignore in place, and lists any old `pipe-*` agents you may want to delete. Add `-Check` to also check the .NET quality tools, or `-NoPull` to install without pulling. Restart VS Code if anything was updated.

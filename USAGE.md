@@ -38,6 +38,8 @@ On small changes only some run; `full review` runs them all. Each problem in the
 
 Use a new chat at each step to save tokens. Everything the next agent needs is saved in `.ai-pipeline/<branch>/`.
 
+**In Codex** (VS Code extension, app or CLI) it's the same 3 steps, but you pick them as skills: type `$pipe-planner`, `$pipe-implementer`, `$pipe-review` (or `/skills`). No handoff buttons; the agent tells you the next step. Same `.ai-pipeline/` folder, so you can switch between Copilot and Codex mid-task.
+
 ## Once per machine
 Follow **Set up on a new machine** in the README (clone, copy agents and skills, global ignore for `.ai-pipeline/`). Restart VS Code.
 

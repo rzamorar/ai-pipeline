@@ -2,6 +2,9 @@
 
 What changed and why, so the setup gets better as I learn.
 
+## 2026-12-10
+- Codex support in `update.ps1`: when Codex is on the machine, planner, implementer and review lead install as Codex skills (`$pipe-planner`...), the six reviewers as read-only Codex custom agents in `~/.codex/agents`, and ub-mode / stack-dotnet in `~/.agents/skills`. All generated from `agents/`, so there is still one source of truth. Lets me switch from Copilot to Codex mid-task (e.g. when Copilot's quota runs out).
+
 ## 2026-12-03
 - USAGE Quick steps rewritten as 3 agents with the exact words to type; explains the reviewers live inside pipe-review.
 - Plan has a Status line: the planner sets Approved when I say `approved`; the implementer starts only on an Approved plan (works in a new chat, no copying).
