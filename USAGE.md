@@ -58,6 +58,8 @@ Follow **Set up on a new machine** in the README (clone, copy agents and skills,
 ## Save tokens
 - **New chat for each stage.** Plan, notes and reviews live in `.ai-pipeline/`, so the next agent doesn't need the chat history.
 - **Light changes get a lighter review** (spec + tests + readability). Ask for "full review" when you want all five lenses.
+- **Follow-ups are cheap.** Once a plan, notes or review exists, a question or small change ("rename AC2", "why R3?") is answered directly without re-running everything. Say `full` (planner/implementer) or `full review` to force a full run.
+- **Re-review checks only new commits** and only the lenses that had findings. `full review` reviews the whole branch again.
 - **Turn off MCP servers you aren't using** (MCP: List Servers). Each one adds its tool descriptions to every request.
 
 ## When something comes up

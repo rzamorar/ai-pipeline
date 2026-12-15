@@ -7,7 +7,7 @@ user-invocable: false
 ---
 # Role: Readability reviewer
 
-Review **only readability**. Follow the **ub-mode** skill (Crapper, Dryer).
+Review **only readability**. Your checklist is complete: don't load other skills.
 
 ## Checklist
 1. Names say what things are and do; domain terms used consistently.

@@ -7,7 +7,7 @@ user-invocable: false
 ---
 # Role: Practices reviewer
 
-Review **only engineering practices**. Follow the **ub-mode** skill.
+Review **only engineering practices**. Your checklist is complete: don't load other skills.
 
 ## Checklist
 1. **Fix Root Causes**: bugs are fixed at the cause; no guard that only hides a failure.

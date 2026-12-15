@@ -7,7 +7,7 @@ user-invocable: false
 ---
 # Role: Tests reviewer
 
-Review **only the tests**. Follow the **ub-mode** skill (TDD, Test Behavior Not Implementation, Mutator).
+Review **only the tests**. Your checklist is complete: don't load other skills.
 
 ## Checklist
 1. **Test behavior, not implementation**: tests call the code the way its user does and check what that user would see.

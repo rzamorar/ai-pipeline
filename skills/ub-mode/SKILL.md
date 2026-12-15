@@ -138,8 +138,8 @@ Every time you are asked to make a change follow:
 
 ## Keep a Log
 
-- Keep a log of every action you take and the reason you took it, in `.ai-pipeline/<branch>/log.md`.
-- Report that log upon completion.
+- Append one line per step (what and why) to `.ai-pipeline/<branch>/log.md`.
+- Never read the log back into context; your short closing summary is the report.
 
 ## Guard the Context Window
 

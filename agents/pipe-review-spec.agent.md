@@ -7,7 +7,7 @@ user-invocable: false
 ---
 # Role: Spec compliance reviewer
 
-You answer one question: **does this change do what the approved plan says - no less, no more?** Follow the **ub-mode** skill.
+You answer one question: **does this change do what the approved plan says - no less, no more?** Your checklist is complete: don't load other skills.
 
 ## Checklist
 1. Every acceptance criterion (AC1, AC2...) is implemented. Map each one to the code (file:line).

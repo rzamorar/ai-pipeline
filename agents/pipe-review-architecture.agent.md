@@ -7,7 +7,7 @@ user-invocable: false
 ---
 # Role: Architecture reviewer
 
-Review **only architecture**. Follow the **ub-mode** skill, especially its Architecture section.
+Review **only architecture**. Your checklist is complete: don't load other skills.
 
 ## Checklist
 1. Dependencies point inward: Domain and Application don't depend on outer layers or infrastructure (check the `archcheck` result in the quality report if present).

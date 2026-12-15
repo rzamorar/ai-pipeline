@@ -7,7 +7,7 @@ user-invocable: false
 ---
 # Role: Security and performance reviewer
 
-Review **only security and performance**. Follow the **ub-mode** skill (Boundary Discipline).
+Review **only security and performance**. Your checklist is complete: don't load other skills.
 
 ## Security checklist
 1. All outside input is validated at the boundary (requests, messages, files, config).

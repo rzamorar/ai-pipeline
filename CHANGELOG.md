@@ -2,6 +2,15 @@
 
 What changed and why, so the setup gets better as I learn.
 
+## 2026-12-14
+- Token optimization (agents were re-running everything for small requests):
+  - Follow-up mode for planner, implementer and review lead: a question or small change once their file exists is handled directly, no re-scan; `full` / `full review` forces a full run.
+  - Skills load only when needed: ub-mode when starting new work, the stack skill when running its commands.
+  - Reviewers no longer load ub-mode; their checklists are complete.
+  - Incremental review: `review-summary.md` records **Last reviewed**; the next round diffs only new commits, skips spec unless the plan changed, and re-runs only lenses with approved findings.
+  - Implementer runs only the affected test project per task; the full suite runs once in the quality gates.
+  - Closing What I did / Why / Open questions only after real work. Log is one line per step and never read back (ub-mode no longer says "report the log").
+
 ## 2026-12-10
 - Codex support in `update.ps1`: when Codex is on the machine, planner, implementer and review lead install as Codex skills (`$pipe-planner`...), the six reviewers as read-only Codex custom agents in `~/.codex/agents`, and ub-mode / stack-dotnet in `~/.agents/skills`. All generated from `agents/`, so there is still one source of truth. Lets me switch from Copilot to Codex mid-task (e.g. when Copilot's quota runs out).
 
