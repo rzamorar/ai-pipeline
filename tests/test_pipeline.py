@@ -2,6 +2,7 @@ import contextlib
 import io
 import json
 import os
+import re
 from pathlib import Path
 import subprocess
 import sys
@@ -96,6 +97,38 @@ class Pipeline(unittest.TestCase):
             Path(name).touch()
         with self.assertRaises(ValueError):
             q.select_target('')
+
+    def test_index_access(self):
+        roles = {
+            'planner': {'index_status','list_projects','get_architecture','search_graph'},
+            'implementer': {'index_status','search_code','get_code_snippet','trace_path'},
+            'review': {'index_status','detect_changes'},
+            'review-architecture': {'query_graph','trace_path'},
+        }
+        for override in (None, 'work_graph'):
+            files = install.payload(True, True, override)
+            aliases = [override] if override else ['codebase-memory', 'codebase-memory-mcp']
+            for role in install.ROLES | {'review-'+lens for lens in install.LENSES}:
+                path = f'.copilot/agents/pipe-{role}.agent.md'
+                text = files[path].decode()
+                tools = next(line for line in text.splitlines() if line.startswith('tools:'))
+                actual = set(re.findall(r"'([^']+/[^']+)'", tools))
+                expected = {a+'/'+t for a in aliases for t in roles.get(role, ())}
+                self.assertEqual(actual, expected)
+                if role.startswith('review-'):
+                    claude = files[f'.claude/agents/pipe-{role}.md'].decode()
+                    allowed = {'mcp__'+entry.replace('/', '__') for entry in expected}
+                    self.assertEqual(set(re.findall(r'mcp__[-\w]+',claude)), allowed)
+                    self.assertNotIn('execute', tools)
+                if role in roles:
+                    self.assertIn('native', text)
+                    target = (f'.codex/agents/pipe-{role}.toml' if role.startswith('review-')
+                              else f'.agents/skills/pipe-{role}/SKILL.md')
+                    for tool in roles[role]:
+                        self.assertIn(tool,files[target].decode())
+        for name in ('x/*', 'server, other', ''):
+            with self.assertRaises(ValueError):
+                install.payload(True, True, name)
 
     def test_portable_catalog(self):
         files = install.payload(True, True)

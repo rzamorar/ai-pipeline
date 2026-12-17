@@ -2,7 +2,9 @@
 
 What changed and why, so the setup gets better as I learn.
 
-## 2026-12-16 — Revision 2, unreleased
+## 2026-12-16 — Revision 2
+
+- Add optional Codebase Memory lookup for planning, implementation, impact analysis and architecture. Scope access by role and fall back to source search on uncertain index state.
 
 - Discover local rules and native commands during planning. Assign portable checks by risk and refresh only affected evidence.
 - Route lenses by changed behavior. Keep standards in ub-mode/checks.md and platform commands in stack skills.

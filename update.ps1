@@ -3,7 +3,8 @@ param(
     [switch]$NoPull,
     [switch]$Verify,
     [switch]$Check,
-    [switch]$Claude
+    [switch]$Claude,
+    [string]$McpServer
 )
 $ErrorActionPreference = 'Stop'
 if (!$NoPull -and !$Verify) {
@@ -15,6 +16,7 @@ if (!$python) { throw 'Python 3.10+ required' }
 $arguments = @('-B', (Join-Path $PSScriptRoot 'install.py'))
 if ($Verify) { $arguments += '--verify' }
 if ($Claude) { $arguments += '--claude' }
+if ($McpServer) { $arguments += @('--mcp-server', $McpServer) }
 & $python.Source @arguments
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 if ($Check) {

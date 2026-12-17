@@ -24,6 +24,14 @@ Planning discovers rules, conventions and native checks from the affected compon
 
 A private rename needs spec and readability plus characterization when applicable. A retried external write followed by publishing an event needs duplicate and partial-failure analysis even for a one-line fix. Unknown stacks use their own documented commands. Enable bundled Clean Architecture checks only when the exact policy matches.
 
+## Optional Codebase Memory MCP
+
+Use an existing client connection. The installer recognizes server IDs `codebase-memory` and `codebase-memory-mcp`. For a custom ID use `./update.ps1 -McpServer work_graph` or `python3 -B install.py --mcp-server work_graph`. Use the same option with verification and updates, or set AI_PIPELINE_MCP_SERVER in your environment. Server credentials and indexing stay with the host.
+
+Copilot gets explicit tool names per role. Claude architecture gets named graph tools. Codex and top-level skills rely on host MCP permissions. Keep the server read-only for reviewer access. Other lenses receive scoped evidence from the lead.
+
+The planner can resolve the project and explore structure. The implementer retrieves targeted snippets. The lead can map the exact Git range to affected symbols and supply verified scope to architecture. If the server cannot establish freshness, use native search. A graph result alone cannot close a check. Routine follow-ups skip discovery. No automatic indexing.
+
 ## Configuration
 
 Role permissions for top-level instructions depend on the host. Prompt rules alone cannot enforce approvals. Use the client's tool restrictions. Choose available model IDs locally. Prefer stronger reasoning for planning, architecture, practices and security, a coding model for implementation, lighter models for mechanical checks and coordination. Verify actual selections in the client. No model is pinned.

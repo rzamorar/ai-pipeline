@@ -36,7 +36,12 @@ def parse(path):
     return name, fields['description'], body.strip()
 
 
-def payload(codex, claude):
+def payload(codex, claude, mcp_server=None):
+    aliases = ['codebase-memory', 'codebase-memory-mcp']
+    if mcp_server is not None:
+        if not re.fullmatch(r'[a-zA-Z0-9_-]+', mcp_server):
+            raise ValueError('invalid MCP server ID')
+        aliases = [mcp_server]
     files = {}
     clients = ['.copilot'] + (['.agents'] if codex else []) + (['.claude'] if claude else [])
     for source in (ROOT/'skills').rglob('*'):
@@ -50,7 +55,14 @@ def payload(codex, claude):
     for source in (ROOT/'agents').glob('pipe-*.agent.md'):
         name, desc, body = parse(source)
         expected.remove(name)
-        files['.copilot/agents/'+source.name] = source.read_bytes()
+        # Only expand explicit tool IDs from the agent's frontmatter.
+        text = source.read_text(encoding='utf-8')
+        header = text.split('---\n', 2)[1]
+        tools = re.findall(r"'codebase-memory/([a-z_]+)'", header)
+        for tool in tools:
+            ids = ', '.join(f"'{alias}/{tool}'" for alias in aliases)
+            text = text.replace(f"'codebase-memory/{tool}'", ids, 1)
+        files['.copilot/agents/'+source.name] = text.encode()
         front = '---\nname: '+name+'\ndescription: '+json.dumps(desc)+'\n'
         reviewer = name.startswith('pipe-review-')
         if codex and reviewer:
@@ -58,7 +70,10 @@ def payload(codex, claude):
                     'sandbox_mode = "read-only"\ndeveloper_instructions = '+json.dumps(body)+'\n')
             files['.codex/agents/'+name+'.toml'] = toml.encode()
         if claude and reviewer:
-            files['.claude/agents/'+name+'.md'] = (front+'tools: Read, Grep, Glob\n---\n'+body+'\n').encode()
+            allowed = ['Read', 'Grep', 'Glob']
+            allowed.extend(f'mcp__{alias}__{tool}' for alias in aliases for tool in tools)
+            files['.claude/agents/'+name+'.md'] = (
+                front+'tools: '+', '.join(allowed)+'\n---\n'+body+'\n').encode()
         if not reviewer:
             for client in clients[1:]:
                 files[client+'/skills/'+name+'/SKILL.md'] = (front+'---\n'+body+'\n').encode()
@@ -133,10 +148,11 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--verify', action='store_true')
     parser.add_argument('--claude', action='store_true')
+    parser.add_argument('--mcp-server', default=os.getenv('AI_PIPELINE_MCP_SERVER'))
     args = parser.parse_args()
     home = Path.home().resolve()
     codex = (home/'.codex').exists() or bool(shutil.which('codex'))
-    ok = sync(home, payload(codex, args.claude), args.verify)
+    ok = sync(home, payload(codex, args.claude, args.mcp_server), args.verify)
     ok = ignore(home, args.verify) and ok
     print('Verified' if ok else 'Installation differs')
     return int(not ok)
