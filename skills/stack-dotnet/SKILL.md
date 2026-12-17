@@ -1,76 +1,28 @@
 ---
 name: stack-dotnet
-description: >
-    How to build, test and quality-check C#/.NET code: detection, commands, quality gates
-    and the dotnet-quality toolkit (CRAP, duplication, mutation, analyzers, clean
-    architecture). Use whenever the stack is dotnet - the default stack - or the repo has
-    .sln, .slnx or .csproj files.
+description: Load for .NET commands or tool selection involving .sln, .slnx, .csproj or global.json. Reviewers use assigned evidence only.
 ---
 
-# stack-dotnet
+# .NET
 
-The .NET side of the ub-mode principles. ub-mode says *what* good looks like; this skill says *how to check it* in .NET.
+Resolve the approved solution/project, test projects and SDK. Reject ambiguous targets. Use repository build/test conventions and format checks where configured. Never change feeds, install tools or assume build targets and tests are harmless. Run only approved isolated commands. External tests require controlled data and an approved non-production endpoint.
 
-## Detect
+## Select the gate
 
-The stack is **dotnet** when the repo has a `.sln`, `.slnx`, `.csproj` or `global.json`. It is also the **default** when no other stack is detected.
+Use required repo checks first. Use this toolkit for approved differential .NET checks when applicable. Record required gates before editing. Never silently drop a required check. Select -CleanArchitecture on both runs only when the repo explicitly adopts the bundled Domain/Application naming and dependency restrictions. For other boundaries use repository tests or scoped dependency review. The report identifies omitted architecture automation. The optional helper resolves packages from its own directory, so verify its effective NuGet sources are approved.
 
-## Commands
+## Gates
 
-- Build: `dotnet build`
-- Test: `dotnet test`
-- Format check (only if the repo already uses it): `dotnet format --verify-no-changes`
-
-## Quality report
-
-The toolkit lives in this skill's `scripts/` folder. On a machine set up from the ai-pipeline repo that is:
-
-- macOS / Linux: `~/.copilot/skills/stack-dotnet/scripts/ub-quality.ps1` (run with `pwsh`)
-- Windows: `$HOME\.copilot\skills\stack-dotnet\scripts\ub-quality.ps1` (run with `pwsh` or `powershell`)
-
-If it isn't there, look for `stack-dotnet/scripts/ub-quality.ps1` under `~/.claude/skills` or `~/.agents/skills`. If it can't be found, say so and continue without it.
+Use scripts/ub-quality.ps1 beside this skill or invoke its Python backend directly. Requires Python 3.10+, repo SDK (10+ for the optional architecture checker), coverlet.collector in test projects and jscpd. Stryker only for requested mutation. Use pwsh or Windows PowerShell. No automatic installs.
 
 ```powershell
-ub-quality.ps1 -Check                                          # what's missing on this machine
-ub-quality.ps1 -Path <repo> -Filter "<file or class regex>"    # analyzers, tests, CRAP, duplication, architecture
-ub-quality.ps1 -Path <repo> -Mutate "<glob>" -MutateProject <Project>.csproj   # + mutation testing
+./ub-quality.ps1 -Check
+./ub-quality.ps1 -Path . -Target App.sln -BaselineOnly -TestProjects App.Tests
+./ub-quality.ps1 -Path . -Target App.sln -Baseline <baseline-report-directory> -TestProjects App.Tests
 ```
 
-It builds with extra analyzers, runs tests with coverage, and reports analyzer warnings, CRAP, duplication and clean-architecture violations. Reports go to the system temp folder under `ub-quality/<repo>/<branch>`, with the commit they were made from in `commit.txt` and a short **`summary.md`** (top analyzer rules, CRAP list, duplication, architecture). **Agents read `summary.md` first** and open the detailed files only when needed. **Nothing tracked by git changes**: the build writes `bin/obj` as usual (git-ignored). Running it is always allowed, including for read-only agents. Use `-Filter` to limit the report to the files you changed.
+Capture baseline on clean approved initial HEAD before edits, when using differential checks. Baseline collects build diagnostics and clones only. Use comma-separated test project assembly names. For multiple or nested solutions pass an explicit target. Run full gates once per final clean HEAD. Add -Mutate <glob> -MutateProject <project> only for planned isolated mutation. Use -ReportFilter for presentation only. No skipped-test gate runs.
 
-A report is **current** when its `commit.txt` matches `git rev-parse --short HEAD`. **Reuse a current report; never re-run it.** A report is **stale** when the commit differs: re-run it rather than quoting stale numbers.
+Reuse only completed matching reports returned by the runner. Retain the baseline path in plan or notes. Missing baseline, missing tools or unverifiable results block readiness. Read summary.md first, then individual evidence as needed. Exit 0 means required automated checks passed, 1 failure, 2 incomplete. Baseline success alone never certifies a change.
 
-When to run it:
-- **Planner**: only for scans and Full plans. Light plans skip it.
-- **Implementer**: before handing over to review (the quality gate).
-- **Review lead**: reuse the implementer's report if it is current; re-run only if the commit changed.
-
-## Quality gates (before handing code to review)
-
-1. Build succeeds and all tests pass.
-2. No method you touched at **CRAP 10** or above.
-3. No new analyzer warnings in changed files, and no security warnings.
-4. Architecture check passes.
-5. No new duplication.
-6. Mutation testing: run on risky logic when the plan asks for it; work logic survivors before string or log-message survivors.
-
-## Mapping to ub-mode tools
-
-crapper, dryer and mutator don't support C#; this toolkit covers them.
-
-- **Crapper** → coverlet + `crap.py` (crapper's formula). coverlet counts each `?.`, `??`, `&&`, `||` and pattern as a branch, so C# scores run higher; a fully covered method scores exactly its complexity. Cover anything below 100% first, then split methods that are complex by logic.
-- **Dryer** → jscpd. Finds copied token runs only, not structural similarity; review same-shaped methods by eye. Matching property lists across layers are expected.
-- **Mutator** → Stryker.NET in solution mode. Work logic survivors before `String mutation` survivors in log or message text. Before trusting a test, apply its mutant by hand and watch it fail; restore the file and touch its timestamp, or the incremental build reuses the mutated binary.
-- **Readability and best practices** → Sonar, Roslynator and Meziantou analyzers (rules in `scripts/ub-quality.globalconfig`). Sonar S3776 (cognitive complexity) and S1541 (cyclomatic > 10) back the CRAP gate.
-- **Clean architecture** → `scripts/archcheck.cs` (NetArchTest). `*.Domain` and `*.Application` must not depend on outer layers or infrastructure technology (HTTP, ASP.NET Core, EF Core, Azure, Polly). Add more forbidden namespaces with `--forbid Ns1,Ns2`.
-
-## Prerequisites (per machine)
-
-- .NET SDK 10 or later (for `dotnet run archcheck.cs`)
-- Python 3 (for `crap.py`)
-- jscpd: `npm install -g jscpd`
-- dotnet-stryker, only for mutation: `dotnet tool install -g dotnet-stryker`
-- PowerShell 7 (`pwsh`) on macOS / Linux
-- `coverlet.collector` in each test project (most test templates include it)
-
-Run `ub-quality.ps1 -Check` to see what's missing.
+Require build and discovered tests passing, no new analyzer warnings, no selected security warnings, no new jscpd clones of 50+ tokens touching changed code, touched methods below CRAP 10 and selected architecture checks passing. Review structural duplication manually. Require planned mutation proof and inspect survivors. Never manually mutate the working tree. Review coverage gaps and test count reductions independently. A successful script cannot certify business outcomes or release readiness.

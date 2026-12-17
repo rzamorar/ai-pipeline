@@ -1,11 +1,5 @@
 <Project>
-  <!--
-    Opt-in code quality analyzers for .NET projects.
-    ub-quality.ps1 loads this file into the build itself
-    (-p:CustomAfterMicrosoftCommonTargets=<this file> -p:UbQuality=true), so nothing has to be
-    installed above your repositories. Never changes repository files and never turns
-    warnings into errors.
-  -->
+  <!-- Use the repository-approved package sources and warning policy. -->
   <PropertyGroup>
     <UbQuality Condition="'$(UbQuality)' == '' and '$(UB_QUALITY)' == '1'">true</UbQuality>
   </PropertyGroup>
@@ -13,10 +7,6 @@
   <PropertyGroup Condition="'$(UbQuality)' == 'true'">
     <AnalysisLevel>latest-recommended</AnalysisLevel>
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
-    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
-    <CodeAnalysisTreatWarningsAsErrors>false</CodeAnalysisTreatWarningsAsErrors>
-    <RestoreIgnoreFailedSources>true</RestoreIgnoreFailedSources>
-    <RestoreAdditionalProjectSources>https://api.nuget.org/v3/index.json</RestoreAdditionalProjectSources>
     <!-- Keep the repository's packages.lock.json untouched when a repo uses lock files. -->
     <NuGetLockFilePath>$(MSBuildProjectExtensionsPath)ubquality.packages.lock.json</NuGetLockFilePath>
   </PropertyGroup>
@@ -36,4 +26,9 @@
     <!-- The SDK has already copied GlobalAnalyzerConfigFiles into EditorConfigFiles by this point. -->
     <EditorConfigFiles Include="$(MSBuildThisFileDirectory)ub-quality.globalconfig" />
   </ItemGroup>
+  <Target Name="UbRecordAssembly" AfterTargets="Build"
+          Condition="'$(UbReportDir)' != '' and '$(MSBuildProjectExtension)' == '.csproj' and '$(TargetFramework)' != ''">
+    <WriteLinesToFile File="$(UbReportDir)/$([System.Guid]::NewGuid()).assembly"
+      Lines="$(MSBuildProjectFullPath)|$(TargetPath)|$(IsTestProject)" Overwrite="true" />
+  </Target>
 </Project>

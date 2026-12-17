@@ -1,54 +1,76 @@
-"""CRAP scores for .NET from a coverlet Cobertura report.
-
-CRAP = complexity^2 * (1 - coverage)^3 + complexity
-
-Usage:
-    python crap.py <coverage.cobertura.xml or folder> [--filter REGEX] [--threshold 10] [--top 20]
-"""
+"""Merge Cobertura line hits across projects before evaluating changed methods."""
 import argparse
-import glob
-import os
 import re
 import sys
 import xml.etree.ElementTree as ET
+from pathlib import Path
 
 
-def find_report(path):
-    if os.path.isfile(path):
-        return path
-    matches = glob.glob(os.path.join(path, "**", "coverage.cobertura.xml"), recursive=True)
-    if not matches:
-        sys.exit(f"No coverage.cobertura.xml under {path}")
-    return max(matches, key=os.path.getmtime)
+def normalize(path):
+    return path.replace('\\', '/')
 
 
-def main():
-    parser = argparse.ArgumentParser()
-    parser.add_argument("path")
-    parser.add_argument("--filter", default=".", help="regex on class name or file name")
-    parser.add_argument("--threshold", type=float, default=10)
-    parser.add_argument("--top", type=int, default=20)
-    args = parser.parse_args()
-
-    pattern = re.compile(args.filter)
+def scores(files, pattern='.', changes=None):
+    match = re.compile(pattern).search
+    methods = {}
+    for file in files:
+        for package in ET.parse(file).iter('package'):
+            for cls in package.iter('class'):
+                path = normalize(cls.attrib['filename'])
+                name = cls.attrib['name']
+                if not match(path + ' ' + name):
+                    continue
+                if changes is not None:
+                    candidates = [p for p in changes if path == p or path.endswith('/'+p)
+                                  or p.endswith('/'+path)]
+                    if not candidates:
+                        continue
+                    if len(candidates) != 1:
+                        raise ValueError('ambiguous coverage path '+path)
+                    path = candidates[0]
+                for method in cls.iter('method'):
+                    key = (package.attrib['name'], path, name, method.attrib['name'],
+                           method.get('signature', ''))
+                    cc = float(method.attrib['complexity'])
+                    if not 0 < cc < float('inf'):
+                        raise ValueError('invalid complexity')
+                    old, lines = methods.setdefault(key, (cc, {}))
+                    if old != cc:
+                        raise ValueError('inconsistent complexity')
+                    for line in method.findall('./lines/line'):
+                        n = int(line.attrib['number'])
+                        lines[n] = max(lines.get(n, 0), int(line.attrib['hits']))
     rows = []
-    for cls in ET.parse(find_report(args.path)).getroot().iter("class"):
-        if not pattern.search(cls.get("name", "") + cls.get("filename", "")):
+    seen = set()
+    for key, (cc, hits) in methods.items():
+        if not hits:
             continue
-        for method in cls.iter("method"):
-            complexity = float(method.get("complexity", 1))
-            coverage = float(method.get("line-rate", 0))
-            crap = complexity ** 2 * (1 - coverage) ** 3 + complexity
-            rows.append((crap, complexity, coverage, cls.get("name").split(".")[-1], method.get("name")))
-
-    rows.sort(reverse=True)
-    for crap, complexity, coverage, cls, method in rows[: args.top]:
-        print(f"{crap:6.1f}  cc={complexity:<3.0f} cov={coverage:4.0%}  {cls}.{method}")
-    over = [r for r in rows if r[0] >= args.threshold]
-    uncovered = [r for r in over if r[2] < 1]
-    print(f"\n{len(over)} of {len(rows)} methods at or above CRAP {args.threshold:g}; {len(uncovered)} of them not fully covered.")
-    sys.exit(1 if over else 0)
+        path = key[1]
+        if changes is not None and not any(min(hits) <= n <= max(hits) for n in changes[path]):
+            continue
+        seen.add(path)
+        coverage = sum(x > 0 for x in hits.values()) / len(hits)
+        rows.append((cc**2 * (1-coverage)**3 + cc, cc, coverage, key))
+    if changes is not None and set(changes) - seen:
+        raise ValueError('unmatched changed files: '+str(sorted(set(changes)-seen)))
+    if not rows:
+        raise ValueError('zero matching methods')
+    return sorted(rows, reverse=True)
 
 
-if __name__ == "__main__":
-    main()
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser()
+    parser.add_argument('path', type=Path)
+    parser.add_argument('--filter', default='.')
+    parser.add_argument('--threshold', type=float, default=10)
+    parser.add_argument('--top', type=int, default=20)
+    args = parser.parse_args()
+    try:
+        files = [args.path] if args.path.is_file() else args.path.rglob('coverage.cobertura.xml')
+        rows = scores(files, args.filter)
+        for score, cc, cov, key in rows[:args.top]:
+            print(f'{score:.2f} cc={cc} cov={cov:.1%}', *key)
+        sys.exit(int(any(row[0] >= args.threshold for row in rows)))
+    except (OSError, ValueError, KeyError, ET.ParseError) as error:
+        print(error, file=sys.stderr)
+        sys.exit(2)

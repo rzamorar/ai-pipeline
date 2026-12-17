@@ -2,6 +2,19 @@
 
 What changed and why, so the setup gets better as I learn.
 
+## 2026-12-16 — Revision 2, unreleased
+
+- Discover local rules and native commands during planning. Assign portable checks by risk and refresh only affected evidence.
+- Route lenses by changed behavior. Keep standards in ub-mode/checks.md and platform commands in stack skills.
+- Make the .NET layer checker explicit with -CleanArchitecture on both baseline and final runs. Recreate older baselines.
+
+## 2026-12-15 — Unreleased
+
+- Bind approval and review to run, plan revision, digest and commit. Separate questions from edits, track batches and recheck unfinished stages.
+- Scope evidence by lens, add integration failure and recovery checks, distinguish blocked evidence from success.
+- Replace console scraping with Python gate results, baseline comparisons, merged coverage, concrete assembly paths and completed manifests. Requires Python 3.10+. Existing reports and note folders cannot authorize new work.
+- Validate prompt headers, add installation verification, optional experimental Claude output and local regression tests. Keep prior entries below as history.
+
 ## 2026-12-14
 - Token optimization (agents were re-running everything for small requests):
   - Follow-up mode for planner, implementer and review lead: a question or small change once their file exists is handled directly, no re-scan; `full` / `full review` forces a full run.
