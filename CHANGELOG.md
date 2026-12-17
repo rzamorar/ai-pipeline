@@ -2,6 +2,10 @@
 
 What changed and why, so the setup gets better as I learn.
 
+## 2026-12-17
+
+- Added `docs/DESIGN-HISTORY.md` (goal, evidence, decisions and reasons, rejected options, problems, open ideas, field tests) and `docs/REVIEW-PROMPT.md` (external review prompt). README links to it.
+
 ## 2026-12-16 — Revision 2
 
 - Add optional Codebase Memory lookup for planning, implementation, impact analysis and architecture. Scope access by role and fall back to source search on uncertain index state.

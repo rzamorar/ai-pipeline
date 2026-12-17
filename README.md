@@ -1,6 +1,6 @@
 # ai-pipeline
 
-Personal engineering roles installed outside work repos. The planner writes plans, the implementer alone edits project files and commits locally, and the lead coordinates six independent read-only reviewers. You approve each plan and fix list and push manually. See [USAGE.md](USAGE.md).
+Personal engineering roles installed outside work repos. The planner writes plans, the implementer alone edits project files and commits locally, and the lead coordinates six independent read-only reviewers. You approve each plan and fix list and push manually. See [USAGE.md](USAGE.md). Why it's built this way: [docs/DESIGN-HISTORY.md](docs/DESIGN-HISTORY.md).
 
 ## Install
 
