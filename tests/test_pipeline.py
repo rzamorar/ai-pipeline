@@ -92,6 +92,73 @@ class Pipeline(unittest.TestCase):
             q.mutation({'files':{}})
         self.assertEqual(q.mutation({'files':{'a':{'mutants':[{'status':'Survived'}]}}})['Survived'],1)
 
+    def test_gates_do_not_block_normal_changes(self):
+        coverage(self.d/'a')
+        missing = []
+        rows = scores([self.d/'a'], changes={'Invoice.cs':{99}, 'IInvoice.cs':{1}}, uncovered=missing)
+        self.assertEqual((rows, missing), ([], ['IInvoice.cs']))
+        statuses = ['Killed', 'Ignored', 'CompileError', 'Timeout']
+        report = {'files':{'a':{'mutants':[{'status':s} for s in statuses]}}}
+        self.assertEqual(set(q.mutation(report)), {'Killed', 'Timeout'})
+        (self.d/'t.trx').write_text('<TestRun><TestMethod codeBase="Tests.dll"/><ResultSummary outcome="Completed"><Counters total="5" executed="4" passed="4" failed="0" notExecuted="1"/></ResultSummary></TestRun>')
+        self.assertEqual(q.test_evidence(self.d, {'tests'})['skipped'], 1)
+
+    def repo(self):
+        repo = self.d/'repo'
+        repo.mkdir()
+        os.chdir(repo)
+        q.git('init', '-q')
+        (repo/'.git/info/exclude').write_text('.ai-pipeline/\n')
+        Path('Old.cs').write_text(''.join(f'line {n}\n' for n in range(30)))
+        Path('local.settings.json').write_text('{}')
+        return self.commit()
+
+    def commit(self):
+        q.git('add', '-A')
+        q.git('-c', 'user.name=F', '-c', 'user.email=f@example.invalid', 'commit', '-qm', 'x')
+        return q.git('rev-parse', 'HEAD')
+
+    def test_rename_counts_only_edited_lines(self):
+        base = self.repo()
+        Path('Old.cs').rename('New.cs')
+        Path('New.cs').write_text(Path('New.cs').read_text().replace('line 4\n', 'edited\n'))
+        Path('Added.cs').write_text('a\nb\n')
+        self.commit()
+        self.assertEqual(q.changes(base), {'New.cs':{5}, 'Added.cs':{1, 2}})
+
+    def test_notes(self):
+        base = self.repo()
+        script = ROOT/'skills/ub-mode/notes.py'
+        def notes(command):
+            done = subprocess.run([sys.executable, '-B', str(script), command], capture_output=True, text=True)
+            return done.returncode, (done.stdout+done.stderr).strip()
+        plan = Path(notes('path')[1])/'plan.md'
+        body = f"Revision: 1\r\nBranch: {q.git('symbolic-ref', '--short', 'HEAD')}\r\nInitial HEAD: {base}\r\n"
+        plan.write_bytes(('Status: Draft\r\nPlanDigest: pending\r\n'+body).encode())
+        self.assertIn('not approved', notes('check')[1])
+        self.assertEqual(notes('approve')[0], 0)
+        Path('Old.cs').write_text('changed\n')
+        self.commit()
+        Path('local.settings.json').write_text('{"local": 1}')
+        code, text = notes('check')
+        self.assertEqual(code, 0)
+        self.assertIn('local.settings.json', text)
+        Path('Old.cs').write_text('not committed\n')
+        self.assertEqual(notes('check')[0], 1)
+        q.git('checkout', '-q', 'Old.cs')
+        plan.write_text(plan.read_text()+'extra\n')
+        self.assertIn('changed after approval', notes('check')[1])
+        for text in ('Status: Approved\n# Old plan\n', '# Old plan\n', None):
+            plan.write_text(text) if text else plan.unlink()
+            code, shown = notes('review')
+            self.assertEqual(code, 0)
+            self.assertIn('WARNING', shown)
+        self.assertEqual(notes('check')[0], 1)
+        plan.write_text('Status: Approved\n# Old plan\n')
+        self.assertEqual(notes('check')[0], 0)
+        self.assertEqual(notes('approve')[0], 0)
+        self.assertIn('# Old plan', plan.read_text())
+
     def test_ambiguous_solution(self):
         for name in ['a.sln','b.slnx']:
             Path(name).touch()
@@ -123,7 +190,7 @@ class Pipeline(unittest.TestCase):
                 if role in roles:
                     self.assertIn('native', text)
                     target = (f'.codex/agents/pipe-{role}.toml' if role.startswith('review-')
-                              else f'.agents/skills/pipe-{role}/SKILL.md')
+                              else '.agents/skills/ub-mode/codebase-memory.md')
                     for tool in roles[role]:
                         self.assertIn(tool,files[target].decode())
         for name in ('x/*', 'server, other', ''):
@@ -188,7 +255,7 @@ class Pipeline(unittest.TestCase):
         def invoke(*options):
             with patch.object(sys,'argv',['quality.py','--tests','Tests',*options]):
                 return q.main()
-        with patch.object(q,'run',fake), patch.object(q.shutil,'which',return_value='tool'), \
+        with patch.object(q,'run',fake), patch.object(q.shutil,'which',side_effect=lambda name: name), \
              patch.object(tempfile,'tempdir',str(self.d)), contextlib.redirect_stdout(io.StringIO()):
             self.assertEqual(invoke('--baseline-only'),0)
             base = next(self.d.rglob('manifest.json')).parent

@@ -2,6 +2,17 @@
 
 What changed and why, so the setup gets better as I learn.
 
+## Unreleased
+
+- Prompts rewritten in plain sentences. Codebase-memory rules moved to one file that loads only when the tools exist.
+- `notes.py` replaces the folder-name and digest recipes that three agents repeated.
+- Review status is now BLOCKED, MORE WORK or READY TO PUSH. Checks that need a deployed environment go under After push. Added `accept R2: reason`.
+- New checks: ORDER, LOG, CONFIG, RELEASE, PERF.
+- Quality runner: works with jscpd on Windows, repos that treat warnings as errors, skipped tests, unmeasured files and integration test projects. Fails on new security warnings only. Lists new warnings instead of old ones. Recreate baselines.
+- Renamed files count only their edited lines. The installer names clients it did not check.
+- Uncommitted files unrelated to the branch no longer block a review.
+- A review always runs. Missing or old plan metadata is a warning. Old notes folders and plans without a digest still work.
+
 ## 2026-12-17
 
 - Added `docs/DESIGN-HISTORY.md` (goal, evidence, decisions and reasons, rejected options, problems, open ideas, field tests) and `docs/REVIEW-PROMPT.md` (external review prompt). README links to it.
@@ -14,7 +25,7 @@ What changed and why, so the setup gets better as I learn.
 - Route lenses by changed behavior. Keep standards in ub-mode/checks.md and platform commands in stack skills.
 - Make the .NET layer checker explicit with -CleanArchitecture on both baseline and final runs. Recreate older baselines.
 
-## 2026-12-15 — Unreleased
+## 2026-12-15 — Revision 2, first part
 
 - Bind approval and review to run, plan revision, digest and commit. Separate questions from edits, track batches and recheck unfinished stages.
 - Scope evidence by lens, add integration failure and recovery checks, distinguish blocked evidence from success.

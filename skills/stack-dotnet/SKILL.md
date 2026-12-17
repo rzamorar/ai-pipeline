@@ -5,24 +5,30 @@ description: Load for .NET commands or tool selection involving .sln, .slnx, .cs
 
 # .NET
 
-Resolve the approved solution/project, test projects and SDK. Reject ambiguous targets. Use repository build/test conventions and format checks where configured. Never change feeds, install tools or assume build targets and tests are harmless. Run only approved isolated commands. External tests require controlled data and an approved non-production endpoint.
+Run the repo's own build, test and format commands first. Use this toolkit when the plan asks for a before/after comparison. Never change package feeds or install tools. Never run tests that call a live system unless the plan names the non-production endpoint.
 
-## Select the gate
+## Commands
 
-Use required repo checks first. Use this toolkit for approved differential .NET checks when applicable. Record required gates before editing. Never silently drop a required check. Select -CleanArchitecture on both runs only when the repo explicitly adopts the bundled Domain/Application naming and dependency restrictions. For other boundaries use repository tests or scoped dependency review. The report identifies omitted architecture automation. The optional helper resolves packages from its own directory, so verify its effective NuGet sources are approved.
-
-## Gates
-
-Use scripts/ub-quality.ps1 beside this skill or invoke its Python backend directly. Requires Python 3.10+, repo SDK (10+ for the optional architecture checker), coverlet.collector in test projects and jscpd. Stryker only for requested mutation. Use pwsh or Windows PowerShell. No automatic installs.
+Needs Python 3.10+, the repo's SDK, jscpd, and coverlet.collector in each test project. `-Mutate` also needs Stryker. Without PowerShell, run `quality.py` (see `--help`).
 
 ```powershell
 ./ub-quality.ps1 -Check
-./ub-quality.ps1 -Path . -Target App.sln -BaselineOnly -TestProjects App.Tests
-./ub-quality.ps1 -Path . -Target App.sln -Baseline <baseline-report-directory> -TestProjects App.Tests
+./ub-quality.ps1 -Path . -Target App.sln -BaselineOnly
+./ub-quality.ps1 -Path . -Target App.sln -Baseline <baseline-folder> -TestProjects App.Tests
 ```
 
-Capture baseline on clean approved initial HEAD before edits, when using differential checks. Baseline collects build diagnostics and clones only. Use comma-separated test project assembly names. For multiple or nested solutions pass an explicit target. Run full gates once per final clean HEAD. Add -Mutate <glob> -MutateProject <project> only for planned isolated mutation. Use -ReportFilter for presentation only. No skipped-test gate runs.
+1. Capture the baseline on the plan's initial HEAD, before any edit. It records warnings and clones, not tests.
+2. Run the full command once, after the last task. Pass test assembly names separated by commas. Leave out test projects that call live systems. The summary lists them as not run.
+3. Read `summary.md` first. Open another report only for an item that failed.
 
-Reuse only completed matching reports returned by the runner. Retain the baseline path in plan or notes. Missing baseline, missing tools or unverifiable results block readiness. Read summary.md first, then individual evidence as needed. Exit 0 means required automated checks passed, 1 failure, 2 incomplete. Baseline success alone never certifies a change.
+Add `-CleanArchitecture` to both runs only if the repo follows the bundled Domain/Application rules. Add `-Mutate <glob> -MutateProject <project>` only if the plan asks for it.
 
-Require build and discovered tests passing, no new analyzer warnings, no selected security warnings, no new jscpd clones of 50+ tokens touching changed code, touched methods below CRAP 10 and selected architecture checks passing. Review structural duplication manually. Require planned mutation proof and inspect survivors. Never manually mutate the working tree. Review coverage gaps and test count reductions independently. A successful script cannot certify business outcomes or release readiness.
+## Results
+
+Exit 0 is pass, 1 is fail, 2 is incomplete. Incomplete means blocked, not passed.
+
+The gates are: build and named tests pass, no new analyzer or security warnings, no new clones of 50+ tokens in changed code, CRAP below 10 on touched methods, and no surviving mutants when mutation was planned.
+
+- If a touched method was already over the CRAP limit, report it to me. Do not refactor outside the task to pass.
+- `REVIEW` lines need a reviewer's answer: files without coverage data, skipped tests and test projects not run.
+- A pass does not prove the business outcome.

@@ -109,6 +109,9 @@ def sync(home, files, verify):
         if name in old and current and current != old[name]:
             raise ValueError('locally edited installed file '+name)
         changes.append(name)
+    skipped = sorted({name.split('/')[0] for name in old} - active)
+    if skipped:
+        print('NOT CHECKED', ', '.join(skipped), '(installed earlier, client not selected now)')
     for name in changes:
         print('drift' if verify else 'updating', name)
         if not verify:

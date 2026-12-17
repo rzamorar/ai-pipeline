@@ -10,9 +10,10 @@ def normalize(path):
     return path.replace('\\', '/')
 
 
-def scores(files, pattern='.', changes=None):
+def scores(files, pattern='.', changes=None, uncovered=None):
     match = re.compile(pattern).search
     methods = {}
+    present = set()
     for file in files:
         for package in ET.parse(file).iter('package'):
             for cls in package.iter('class'):
@@ -28,6 +29,7 @@ def scores(files, pattern='.', changes=None):
                     if len(candidates) != 1:
                         raise ValueError('ambiguous coverage path '+path)
                     path = candidates[0]
+                    present.add(path)
                 for method in cls.iter('method'):
                     key = (package.attrib['name'], path, name, method.attrib['name'],
                            method.get('signature', ''))
@@ -51,6 +53,9 @@ def scores(files, pattern='.', changes=None):
         seen.add(path)
         coverage = sum(x > 0 for x in hits.values()) / len(hits)
         rows.append((cc**2 * (1-coverage)**3 + cc, cc, coverage, key))
+    if uncovered is not None:
+        uncovered.extend(sorted(set(changes) - present))
+        return sorted(rows, reverse=True)
     if changes is not None and set(changes) - seen:
         raise ValueError('unmatched changed files: '+str(sorted(set(changes)-seen)))
     if not rows:

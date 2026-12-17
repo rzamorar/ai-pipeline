@@ -1,11 +1,19 @@
 # Using ai-pipeline
 
-Start from a clean feature branch. Check `git check-ignore -v .ai-pipeline/probe` succeeds and `git ls-files -- .ai-pipeline` is empty. Keep notes in the branch folder named by the planner. Legacy folders without run identity and digests require a fresh approved plan. Never copy old approval text.
+Start on a clean feature branch.
 
-1. **pipe-planner** — Describe the outcome, target branch and constraints. Resolve blockers. Read plan.md then say `approved` for that revision. Any edit resets approval. The implementer captures a baseline only for selected differential checks.
-2. **pipe-implementer** — Say `implement`. Check impl-notes.md for task states, commits, proof and remaining verification. Continue incomplete batches after review.
-3. **pipe-review** — Say `review` for affected checks or `full review` for the entire branch and all lenses. Read review-summary.md. Reply `fix R1, R3` or `none`. Declining fixes does not clear blockers.
-4. Return to the implementer for `fix`, then review again. Replan for redesign or changed scope. Start fresh chats only after saving the handoff. Questions need no rerun.
-5. Push manually only after final tasks, reviews, gates, integration proof and release prerequisites pass for the same HEAD. Check rollback and reconciliation instructions. After deployment run the planned smoke checks and monitor business outcomes.
+| Step | Agent | You say | You read |
+|---|---|---|---|
+| 1 | pipe-planner | The outcome, target branch and constraints. Then `approved`. | `plan.md`, assumptions first |
+| 2 | pipe-implementer | `implement` | Its closing status |
+| 3 | pipe-review | `review`, or `full review` for the whole branch | `review-summary.md` |
+| 4 | pipe-review | `fix R1, R3`, `accept R2: reason` or `none` | |
+| 5 | pipe-implementer | `fix`, then go back to step 3 | |
+| 6 | You | Push when the status is READY TO PUSH | |
+| 7 | You | Run the After push checks from the plan before release | |
 
-Copilot uses the agent picker. Codex uses $pipe-planner, $pipe-implementer and $pipe-review. On other clients confirm delegation and read-only permissions first. If evidence is missing, request the specific blocked check. A baseline, a clean diff or an empty findings list alone cannot establish readiness.
+- Any edit to the plan needs a new `approved`. Finished work the edit does not touch stays valid.
+- Found something yourself, or got a pull request comment? Tell pipe-review. It gets an ID like any other finding.
+- If a redesign is needed, go back to pipe-planner.
+- Start a new chat for each step. The notes folder carries the state.
+- Copilot uses the agent picker. Codex uses `$pipe-planner`, `$pipe-implementer` and `$pipe-review`.

@@ -104,18 +104,21 @@ Copilot notes: `handoffs` buttons work in VS Code Local mode only; subagents can
 | D6 | ub-mode adapted, not copied. | Original lets the agent redesign on the spot and commit freely. Changed: redesign is proposed, planned, approved; Attack the Premise reports to me; log in `.ai-pipeline/<branch>/log.md`; commits local only; Worktree Cleanup removed; .NET tooling moved to a stack skill. | Using the original as-is. |
 | D7 | Planner decides "fits existing design" vs "redesign", with evidence. | The planner needs best-practice context to know when to redesign; ub-mode is the standard it plans against. | Letting the implementer discover it mid-task. |
 | D8 | Plan has `Status: Draft/Approved`; implementer starts only on Approved. | A new chat works without copying output between agents. | Copy-paste handoffs. |
-| D9 | Light / Full sizing. Approval is never skipped. | Ceremony scales, approval doesn't (Superpowers). | Same process for every change. |
+| D9 | Light / Full sizing. Approval is never skipped. Revision 2 dropped the sizes. The planner now has a short form for small changes. | Ceremony scales, approval doesn't (Superpowers). | Same process for every change. |
 | D10 | Two-stage review: spec first; stop on Critical/Important. | Quality review of the wrong thing is wasted. | All lenses at once. |
 | D11 | Review lenses scale with size (Light: tests + readability, + security when relevant; Full: all five). Revision 2 changed this to routing by changed behavior. | Tokens. | Always all five. |
-| D12 | Findings: FAIL-only, severity + confidence + file:line, "All other items passed (N of M)". Drop low-confidence. | Short, decision-ready reports. | Full checklists with passes. |
+| D12 | Findings: FAIL-only, severity + confidence + file:line, "All other items passed (N of M)". Drop low-confidence. Now: drop a finding with no concrete consequence, instead of a confidence score. | Short, decision-ready reports. | Full checklists with passes. |
 | D13 | Batch limit: 4 tasks or about 100 lines. | Small enough to review honestly (Addy). | Whole plan in one run. |
-| D14 | Quality report runs only where it earns its time: planner for scans/Full; implementer once before review; lead reuses a current report. Per repo/branch folder with `commit.txt`; stale reports are re-run, never quoted. | First real scan showed the planner running the full report every time. | Running everywhere. |
+| D14 | Quality report runs only where it earns its time: planner for scans/Full; implementer once before review; lead reuses a current report. Per repo/branch folder with `commit.txt`; stale reports are re-run, never quoted. Reports now carry `manifest.json` instead of `commit.txt`. | First real scan showed the planner running the full report every time. | Running everywhere. |
 | D15 | Evidence is file:line; Light plans that only mitigate say "Mitigates, does not fix". | First scan cited class names only and hid that a quick win didn't solve the root problem. | — |
-| D16 | Stack detection with dotnet as default; stack-neutral ub-mode. | Framework should work in non-.NET repos later. | .NET hardwired into ub-mode. |
+| D16 | Stack detection with dotnet as default; stack-neutral ub-mode. Revision 2 no longer assumes dotnet. | Framework should work in non-.NET repos later. | .NET hardwired into ub-mode. |
 | D17 | Model guidance per role, not pinned: strong for planner, architecture, practices, security; coding model for the implementer; lighter for mechanical lenses; reviewers on a different model than the implementer. | Copilot lets me switch models; cost vs judgment. | One model for everything. |
 | D18 | Codex support generated from the same agent files. | One source of truth; switch mid-task when Copilot quota runs out. | Maintaining a second copy. |
 | D19 | Token optimization (2026-12-14): follow-up mode; skills load only when needed; reviewers don't load ub-mode; incremental review from the last reviewed commit; per-task tests limited to affected projects (full suite once in the quality gates); closing summary only after real work; log is one line per step and never read back. | Agents redid the whole procedure for small questions. | — |
 | D20 | Revision 2 (2026-12-15/16, from an external AI review): see section 6. | Close loopholes in approval, evidence and readiness. | — |
+| D21 | Split readiness into READY TO PUSH and After push checks. | Deployed-environment proof was required before the push that makes it possible. | One READY status. |
+| D22 | Folder name, digest and approval checks moved to `notes.py`. | Agents computed them by hand from prose, three times. | Dropping the digest. |
+| D23 | Review always runs. Plan and notes problems are warnings. Only editing needs an approved plan. | A real review refused twice over a local settings file and missing metadata. Reading code is safe without approval. | Strict checks before every step. |
 
 ---
 
@@ -128,7 +131,7 @@ Based on my own dotnet-quality toolkit, generalized:
 - **Duplication**: jscpd.
 - **Mutation**: Stryker.NET, only when the plan asks for it.
 - **Architecture**: `archcheck.cs` (NetArchTest, `dotnet run` file-based, needs .NET SDK 10). Domain/Application must not depend on outer layers or infrastructure.
-- **Output**: system temp folder `ub-quality/<repo>/<branch>`, with `commit.txt` and a compact `summary.md` that agents read first.
+- **Output**: `.ai-pipeline/quality/<key>` in the work repo, or the system temp folder if `.ai-pipeline/` is not ignored. `manifest.json` ties each report to its commit. Agents read `summary.md` first.
 - Revision 1: everything ran from `ub-quality.ps1` (PowerShell 5.1 and 7, ASCII only, `-Check` mode).
 - Revision 2: the logic moved to `quality.py` (Python 3.10+): gate results in a manifest instead of console scraping, baseline comparisons, merged coverage. `ub-quality.ps1` is a thin wrapper. Clean Architecture check is opt-in with `-CleanArchitecture`. `nuget.config` feed override removed.
 

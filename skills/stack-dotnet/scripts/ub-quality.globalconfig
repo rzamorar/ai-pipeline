@@ -18,6 +18,12 @@ dotnet_diagnostic.S1067.severity = warning
 dotnet_diagnostic.S1144.severity = warning
 # Unused parameter
 dotnet_diagnostic.S1172.severity = warning
+# Catch block logs without the exception
+dotnet_diagnostic.S6667.severity = warning
+# Log message is not a constant template
+dotnet_diagnostic.CA2254.severity = warning
+# CancellationToken not passed on
+dotnet_diagnostic.CA2016.severity = warning
 
 # Noise for application code; re-enable per need
 # LoggerMessage delegates
@@ -40,5 +46,5 @@ dotnet_diagnostic.MA0051.severity = none
 # Meziantou ships these as errors; keep quality runs from failing the build
 dotnet_diagnostic.MA0049.severity = warning
 
-# C:\dev\.editorconfig raises Security rules to error; keep quality runs reporting them as warnings
+# Report regex timeouts as warnings
 dotnet_diagnostic.MA0009.severity = warning

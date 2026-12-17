@@ -7,6 +7,9 @@
   <PropertyGroup Condition="'$(UbQuality)' == 'true'">
     <AnalysisLevel>latest-recommended</AnalysisLevel>
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <!-- The added analyzers must report, not fail, in repos that treat warnings as errors. -->
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    <CodeAnalysisTreatWarningsAsErrors>false</CodeAnalysisTreatWarningsAsErrors>
     <!-- Keep the repository's packages.lock.json untouched when a repo uses lock files. -->
     <NuGetLockFilePath>$(MSBuildProjectExtensionsPath)ubquality.packages.lock.json</NuGetLockFilePath>
   </PropertyGroup>

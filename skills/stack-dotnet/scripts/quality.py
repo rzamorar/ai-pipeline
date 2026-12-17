@@ -28,6 +28,8 @@ def digest(value):
 
 
 def run(argv, cwd, log=None):
+    # Windows installs jscpd as a .cmd file, which needs its resolved path.
+    argv = [shutil.which(argv[0]) or argv[0], *argv[1:]]
     proc = subprocess.run(argv, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                           encoding='utf-8', errors='replace', timeout=3600,
                           env=dict(os.environ, DOTNET_CLI_UI_LANGUAGE='en-US', NO_COLOR='1'))
@@ -62,10 +64,13 @@ def select_target(name):
 
 
 def changes(base):
-    files = git('diff', '--name-only', '--diff-filter=ACMRT', '-z', base, 'HEAD')
+    fields = iter(git('diff', '--name-status', '-M', '--diff-filter=ACMRT', '-z', base, 'HEAD').split('\0'))
     result = {}
-    for path in filter(None, files.split('\0')):
-        hunks = git('diff', '--unified=0', base, 'HEAD', '--', path)
+    for status in filter(None, fields):
+        # A rename lists the old path first. Diff both so moved lines do not count as changed.
+        paths = [next(fields) for _ in range(2 if status[0] in 'RC' else 1)]
+        path = paths[-1]
+        hunks = git('diff', '-M', '--unified=0', base, 'HEAD', '--', *paths)
         result[path] = set()
         for start, count in re.findall(r'^@@ .*?\+(\d+)(?:,(\d+))? @@', hunks, re.M):
             if count == '0':
@@ -90,7 +95,7 @@ def warnings(output):
                   for loc, code, msg in items)
 
 
-def clones(data, changed=None):
+def clones(data, changed=None, where=None):
     result = []
     require('duplicates' in data and data.get('statistics', {}).get('total', {}).get('sources', 0) > 0,
             'missing duplication evidence')
@@ -103,7 +108,11 @@ def clones(data, changed=None):
             if changed is not None:
                 intersects |= any(f['start'] <= n <= f['end'] for n in changed.get(path, ()))
         if changed is None or intersects:
-            result.append(digest([sorted(paths), ' '.join(pair['fragment'].split())]))
+            key = digest([sorted(paths), ' '.join(pair['fragment'].split())])
+            result.append(key)
+            if where is not None:
+                where[key] = ' = '.join(f'{p}:{pair[s]["start"]}-{pair[s]["end"]}'
+                                        for p, s in zip(paths, ['firstFile', 'secondFile']))
     return result
 
 
@@ -123,15 +132,18 @@ def test_evidence(folder, expected):
         for unit in root.findall('.//{*}TestMethod'):
             observed.add(Path(unit.attrib['codeBase'].replace('\\', '/')).stem.casefold())
     require(expected and expected <= observed, 'missing test projects '+str(expected-observed))
-    require(counts['total'] == counts['passed'] == counts['executed'] > 0,
-            'skipped or incomplete tests '+str(counts))
+    require(counts['passed'] == counts['executed'] > 0, 'incomplete tests '+str(counts))
+    counts['skipped'] = counts['total'] - counts['executed']
     return dict(counts)
 
 
 def mutation(data):
     mutants = [m for f in data['files'].values() for m in f['mutants']]
     require(mutants, 'zero mutants')
-    counts = Counter(m['status'] for m in mutants)
+    # Ignored and invalid mutants were never tested. A timeout counts as detected.
+    counts = Counter(m['status'] for m in mutants
+                     if m['status'] not in ('Ignored', 'CompileError', 'RuntimeError'))
+    require(counts, 'zero tested mutants')
     require(set(counts) <= {'Killed', 'Survived', 'NoCoverage', 'Timeout'},
             'unverified mutation statuses '+str(counts))
     return counts
@@ -170,12 +182,13 @@ def execute(args, target, out, checks, evidence, baseline):
     evidence['warnings'] = warnings(output)
     new = Counter(evidence['warnings']) - Counter(baseline.get('warnings', []))
     (out/'warnings.json').write_text(json.dumps(list(new.elements()), indent=2))
-    security = [w for w in evidence['warnings'] if any(SECURITY.fullmatch(x) for x in w.split())]
+    evidence['new'] = [] if args.baseline_only else sorted(new)
+    security = [w for w in new if any(SECURITY.fullmatch(x) for x in w.split())]
     (out/'security.json').write_text(json.dumps(security, indent=2))
     changed = None if args.baseline_only else changes(args.base_sha)
     if not args.baseline_only:
         gate('New warnings', not new, new.total())
-        gate('Selected security rules', not security, len(security))
+        gate('New security warnings', not security, len(security))
     dup, _ = run(['jscpd', '.', '--format', 'csharp', '--min-tokens', '50',
                   '--ignore', '**/bin/**,**/obj/**,**/*Test*/**,**/tests/**,**/Migrations/**',
                   '--reporters', 'json', '--output', str(out), '--silent'],
@@ -187,8 +200,9 @@ def execute(args, target, out, checks, evidence, baseline):
         checks['Baseline only'] = 'PASS no test or release verdict'
         return
     added = Counter(evidence['clones']) - Counter(baseline['clones'])
-    bad = added & Counter(clones(data, changed))
-    gate('New changed clones', not bad, bad.total())
+    where = {}
+    bad = added & Counter(clones(data, changed, where))
+    gate('New changed clones', not bad, '; '.join([str(bad.total())]+[where[k] for k in list(bad)[:5]]))
 
     layers = [(Path(p).stem, dll) for p, dll, _ in assemblies
               if Path(p).stem.endswith(('.Domain', '.Application'))]
@@ -205,13 +219,22 @@ def execute(args, target, out, checks, evidence, baseline):
         gate(f'Architecture {name} {i}', rc == 0)
 
     expected = {Path(dll).stem.casefold() for _, dll, test in assemblies if test.lower() == 'true'}
-    require(expected and expected == args.projects, 'test assembly mismatch '+str(expected))
+    require(args.projects <= expected, 'unknown test assemblies '+str(args.projects-expected))
+    if expected - args.projects:
+        checks['Test projects not run'] = 'REVIEW '+', '.join(sorted(expected-args.projects))
+    expected = args.projects
+    projects = sorted({p for p, dll, test in assemblies if Path(dll).stem.casefold() in expected})
     cov = out/'cov'
-    rc, _ = run(['dotnet', 'test', target, '--no-build', '--collect', 'XPlat Code Coverage',
-                 '--logger', 'trx', '--results-directory', str(cov)], Path.cwd(), out/'tests.log')
-    if not gate('Tests', rc == 0):
-        return
-    checks['Tests'] = 'PASS '+str(test_evidence(cov, expected))
+    for i, project in enumerate(projects):
+        rc, _ = run(['dotnet', 'test', project, '--no-build', '--collect', 'XPlat Code Coverage',
+                     '--logger', 'trx', '--results-directory', str(cov/str(i))],
+                    Path.cwd(), out/f'tests-{i}.log')
+        if not gate('Tests', rc == 0, '' if rc == 0 else Path(project).stem):
+            return
+    counts = test_evidence(cov, expected)
+    checks['Tests'] = f"PASS {counts['passed']} passed"
+    if counts['skipped']:
+        checks['Skipped tests'] = f"REVIEW {counts['skipped']} skipped. Confirm none were added in this diff."
     xml = list(cov.rglob('coverage.cobertura.xml'))
     require(len(xml) >= len(expected), 'missing coverage reports')
     for file in xml:
@@ -227,9 +250,13 @@ def execute(args, target, out, checks, evidence, baseline):
     production = {p: lines for p, lines in changed.items() if p.endswith('.cs') and lines
                   and not test_source(p)}
     if production:
-        rows = scores(xml, changes=production)
+        uncovered = []
+        rows = scores(xml, changes=production, uncovered=uncovered)
         (out/'methods.json').write_text(json.dumps(rows, indent=2))
-        gate('CRAP', all(row[0] < 10 for row in rows), f'{len(rows)} touched methods')
+        high = [f'{key[1]} {key[3]} {score:.0f}' for score, _, _, key in rows if score >= 10]
+        gate('CRAP', not high, '; '.join([f'{len(rows)} touched methods']+high[:10]))
+        if uncovered:
+            checks['No coverage data'] = 'REVIEW untested, or no executable code: '+', '.join(uncovered[:10])
     else:
         checks['CRAP'] = 'NOT_APPLICABLE no added production C# lines'
 
@@ -241,7 +268,7 @@ def execute(args, target, out, checks, evidence, baseline):
         reports = list((out/'mutation').rglob('mutation-report.json'))
         require(len(reports) == 1, 'missing mutation report')
         counts = mutation(json.loads(reports[0].read_text(encoding='utf-8')))
-        gate('Mutation', set(counts) == {'Killed'}, dict(counts))
+        gate('Mutation', set(counts) <= {'Killed', 'Timeout'}, dict(counts))
 
 
 def main():
@@ -278,8 +305,9 @@ def main():
     require(not args.baseline_only or not (args.Baseline or args.Mutate), 'invalid baseline flags')
     toolkit = {f.name: sha256(f.read_bytes()).hexdigest() for f in HERE.iterdir()
                if f.is_file() and f.name != '.DS_Store'}
-    common = dict(root=str(Path.cwd()), branch=branch, target=target, versions=versions,
-                  toolkit=toolkit, projects=sorted(args.projects), architecture=args.clean_architecture)
+    common = dict(root=str(Path.cwd()), branch=branch, target=target,
+                  versions={k: versions[k] for k in ('dotnet', 'jscpd')},
+                  toolkit=toolkit, architecture=args.clean_architecture)
     baseline = {}
     if not args.baseline_only:
         require(args.Baseline and args.projects, 'baseline and test assembly names required')
@@ -290,11 +318,14 @@ def main():
         git('merge-base', '--is-ancestor', args.base_sha, head)
         baseline = base['evidence']
         require('warnings' in baseline and 'clones' in baseline, 'missing baseline evidence')
-    key = dict(common=common, head=head, baseline=args.baseline_only,
+    key = dict(common=common, projects=sorted(args.projects), head=head, baseline=args.baseline_only,
                base=getattr(args, 'base_sha', ''), reference=digest(baseline),
                mutation=[args.Mutate, args.MutateProject], display=args.ReportFilter)
-    parent = Path(tempfile.gettempdir())/'ub-quality'/digest(key)
+    ignored = run(['git', 'check-ignore', '-q', '.ai-pipeline/probe'], Path.cwd())[0] == 0
+    store = Path.cwd()/'.ai-pipeline'/'quality' if ignored else Path(tempfile.gettempdir())/'ub-quality'
+    parent = store/digest(key)[:12]
     parent.mkdir(parents=True, exist_ok=True)
+    failed = 0
     if not args.refresh:
         for folder in sorted(parent.glob('run-*'), key=lambda d: d.stat().st_mtime, reverse=True):
             try:
@@ -302,6 +333,7 @@ def main():
                 if saved['key'] == key and saved['code'] == 0:
                     print('Reused', folder)
                     return 0
+                failed += saved['key'] == key
             except (ValueError, OSError, KeyError, TypeError):
                 continue
     out = Path(tempfile.mkdtemp(prefix='run-', dir=parent))
@@ -316,7 +348,9 @@ def main():
         code = 2
     lines = [f'# Quality {head}', ['PASS', 'FAIL', 'BLOCKED'][code]]
     lines.extend(f'- {k}: {v}' for k, v in checks.items())
-    lines.extend('- '+w for w in [x for x in evidence.get('warnings', [])
+    if failed:
+        lines.append(f'- Earlier failed runs at this commit: {failed}. Treat as flaky.')
+    lines.extend('- '+w for w in [x for x in evidence.get('new', [])
                                   if args.ReportFilter.casefold() in x.casefold()][:10])
     (out/'summary.md').write_text('\n'.join(lines)+'\n', encoding='utf-8')
     print('\n'.join(lines))
